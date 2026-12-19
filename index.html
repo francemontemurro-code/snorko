@@ -17,6 +17,8 @@
 <style>
 :root{color-scheme:dark;--bg:#130e20;--bg2:#1a1430;--card:#211a3a;--card2:#2a2148;--line:#372c60;--ink:#f4efff;--mute:#a99ed0;--dim:#6f6496;--lav:#b9a6ff;--sn:#5fd4c4;--sn2:#2fb3a3;--ap:#ff7d6e;--ok:#8be3a1}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:Sora,Manrope,sans-serif;line-height:1.08;margin:0;font-weight:600}
 h2{font-size:22px}h3{font-size:17px}
@@ -250,9 +252,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
 .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:min(360px,100%)}
 .counts b{display:block;font-family:Sora;font-size:26px;color:#8d82b8;font-weight:500}
 .counts span{font-size:12px}
-#holdBtn{position:relative;width:200px;height:64px;border-radius:32px;border:1px solid #2b2445;color:#8d82b8;font-weight:600;overflow:hidden}
-#holdBtn i{position:absolute;left:0;top:0;bottom:0;width:0;background:#2b2445}
-#holdBtn span{position:relative}
+.slide{position:relative;width:min(320px,86vw);height:70px;border-radius:35px;background:#100c1a;border:1px solid #2b2445;margin:0 auto;touch-action:none}
+.slab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;color:#6c6390;font-weight:600;pointer-events:none}
+.slab b{display:inline-block;margin-left:6px;animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(6px)}}
+.knob{position:absolute;left:5px;top:5px;width:58px;height:58px;border-radius:50%;background:#3a3160;color:#e3dbff;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.knob svg{width:28px;height:28px}
+.knob.back{transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 </style>
 <div id="night" hidden>
   <div>
@@ -266,8 +272,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
     <div><b id="cCl">0</b><span>clip salvate</span></div>
   </div>
   <div>
-    <button id="holdBtn"><i id="holdFill"></i><span>Tieni premuto per svegliarti</span></button>
-    <div class="small" style="margin-top:12px">Tocca lo schermo per oscurarlo ancora</div>
+    <div class="slide" id="slide"><span class="slab">Scorri per svegliarti <b>›</b></span><div class="knob" id="knob" role="button" tabindex="0" aria-label="Sono sveglio: termina la notte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div></div>
+    <div class="small" style="margin-top:14px">Tocca lo schermo per oscurarlo ancora</div>
   </div>
 </div>
 
@@ -439,12 +445,14 @@ function liveUI(){if(!rec)return;const d=new Date();$('#clock').textContent=pad(
  $('#cAp').textContent=rec.n.ev.filter(e=>e.type==='apnea').length;
  $('#cCl').textContent=rec.n.ev.filter(e=>e.clip).length}
 document.addEventListener('visibilitychange',()=>{if(rec&&document.visibilityState==='visible'){lock();try{rec.ctx.resume()}catch(e){}}});
-$('#night').addEventListener('click',e=>{if(e.target.closest('#holdBtn'))return;dimmed=!dimmed;$('#night').classList.toggle('dim',dimmed)});
-{let ht=null,t0=0,raf=0;const hb=$('#holdBtn'),fill=$('#holdFill');
- const down=e=>{e.preventDefault();t0=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-t0)/1200);fill.style.width=p*100+'%';if(p>=1){up();finish();return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
- const up=()=>{cancelAnimationFrame(raf);fill.style.width='0'};
- hb.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel'].forEach(x=>hb.addEventListener(x,up));
- hb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')finish()})}
+$('#night').addEventListener('click',e=>{if(e.target.closest('#slide'))return;dimmed=!dimmed;$('#night').classList.toggle('dim',dimmed)});
+{const sl=$('#slide'),kn=$('#knob'),lab=sl.querySelector('.slab');let x0=null,max=1,dx=0;
+ const reset=()=>{kn.classList.add('back');kn.style.transform='';lab.style.opacity=1;dx=0};
+ kn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{kn.setPointerCapture(e.pointerId)}catch(x){}x0=e.clientX;max=sl.clientWidth-kn.offsetWidth-10;kn.classList.remove('back')});
+ kn.addEventListener('pointermove',e=>{if(x0===null)return;dx=Math.max(0,Math.min(max,e.clientX-x0));kn.style.transform=`translateX(${dx}px)`;lab.style.opacity=Math.max(0,1-dx/max*1.4)});
+ const end=()=>{if(x0===null)return;x0=null;if(dx>=max*.8){kn.classList.add('back');kn.style.transform=`translateX(${max}px)`;setTimeout(()=>finish().then(reset),180)}else reset()};
+ kn.addEventListener('pointerup',end);kn.addEventListener('pointercancel',end);
+ kn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();finish().then(reset)}})}
 async function finish(){if(!rec)return;clearInterval(uiT);const r=rec;rec=null;const n=await r.stop();try{wl&&wl.release()}catch(e){}wl=null;
  $('#night').hidden=true;cur=n.id;await refresh();go('report')}
 $('#startBtn').onclick=startNight;
@@ -528,7 +536,7 @@ function renderReport(){
  const evs=n.ev.filter(e=>e.clip&&(!selHour||(e.t>=selHour&&e.t<selHour+3600000))&&(flt==='all'||(flt==='ap'&&e.type==='apnea')||(flt==='sn'&&e.type==='snore')||(flt==='no'&&e.no))).sort((x,y)=>x.t-y.t);
  const apc=n.ev.filter(e=>e.type==='apnea'&&e.clip&&!e.no).length;
  R.innerHTML=`
- <div class="sleep"><span class="mute small">Sonno stimato${n.cut?' · registrazione interrotta':''}</span>
+ <div class="sleep"><span class="mute small">Sonno stimato${n.cut?' · registrazione interrotta':''}${nights.length>1?' · scorri di lato per cambiare notte':''}</span>
   <div class="big">${Math.floor(a.slept/60)}<small> h </small>${pad(Math.round(a.slept%60))}<small> min</small></div>
   <div class="mute small">Addormentato verso le ${fT(a.t0)} · sveglio alle ${fT(a.t1)}${a.aw?` · ${a.aw} min di movimento`:''}</div></div>
  <div class="kpis">
@@ -565,6 +573,11 @@ function clipHTML(e){const ap=e.type==='apnea';
  <button class="ib" data-sh="${esc(e.id)}" aria-label="Condividi">${IC.share}</button></div></div>`}
 $('#nightList').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;stopAudio();cur=b.dataset.n;sel=null;selHour=null;renderReport()});
 $('#demoBtn2').onclick=makeDemo;
+{let sx=null,sy=0;const R=$('#report');
+ R.addEventListener('touchstart',e=>{if(!e.target.closest('.sleep,.kpis,.verdict'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+ R.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;
+  const i=nights.findIndex(n=>n.id===cur),j=dx<0?i-1:i+1;if(j<0||j>=nights.length){toast(dx<0?'È la notte più recente':'Non ci sono notti precedenti');return}
+  stopAudio();cur=nights[j].id;sel=null;selHour=null;renderReport();const b=document.querySelector(`#nightList [data-n="${CSS.escape(cur)}"]`);b&&b.scrollIntoView({inline:'center',block:'nearest'})})}
 $('#report').addEventListener('click',async e=>{
  const n=nights.find(x=>x.id===cur);if(!n)return;const t=e.target;let b;
  if(b=t.closest('#flt [data-k]')){flt=b.dataset.k;renderReport();return}
