@@ -131,6 +131,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
 .kpi.ap b{color:var(--ap)}.kpi.sn b{color:var(--sn)}
 .verdict{margin-top:12px;padding:14px 16px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);font-size:15px}
 .tl canvas{display:block;width:100%;touch-action:manipulation}
+.tlgrid{display:grid;grid-template-columns:96px minmax(0,1fr);margin-top:12px}
+.lbl{position:relative}
+.lbl span{position:absolute;left:0;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--mute)}
+.tlw{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.tlw canvas{width:auto}
+.sel{margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);min-height:76px}
+.sel .tm{font-family:Sora;font-size:30px;font-weight:600;line-height:1}
+.sel .play{width:60px;height:60px}
+.hr{display:grid;grid-template-columns:58px minmax(0,1fr) 92px;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 10px;border-radius:14px;text-align:left;margin-top:4px}
+.hr:active,.hr[aria-pressed=true]{background:var(--card2)}
+.hr .h{font-family:Sora;font-weight:600;font-size:17px}
+.hr .t{height:14px;border-radius:7px;background:var(--bg2);overflow:hidden;display:flex}
+.hr .t i{display:block;height:100%}
+.hr .n{font-size:14px;color:var(--mute);text-align:right;line-height:1.3}
+.hr .n b{color:var(--ap)}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .clip{background:var(--card);border-radius:20px;padding:14px;margin-top:10px;transition:box-shadow .3s}
@@ -478,7 +493,28 @@ const setAp=v=>{S.apneaSec=Math.max(5,Math.min(40,v));saveS();renderHome();syncS
 $('#apMinus').onclick=()=>setAp(S.apneaSec-1);$('#apPlus').onclick=()=>setAp(S.apneaSec+1);
 
 /* ---------- report ---------- */
-let flt='all';
+let flt='all',zoom=1,selHour=null,sel=null;
+const LH=28,VT=LH*5+30,VB=VT+86,TLH=VB+34;
+const CLN=['Silenzio','Respiro','Russamento piano','Russamento forte','Movimento o rumori'];
+function selHTML(n){
+ if(!sel)return'<p class="mute" style="margin:0">Tocca un punto della traccia: ti dico cosa succedeva in quel momento e ti faccio ascoltare la registrazione più vicina.</p>';
+ const ev=sel.ev;
+ if(ev){const ap=ev.type==='apnea';return`<div class="row"><div class="sp"><div class="tm">${fT(ev.t)}</div><div style="font-weight:700;margin-top:4px;color:${ap?'var(--ap)':'var(--sn)'}">${ap?'Pausa sospetta di '+Math.round(ev.d)+' s':'Russamento'}</div></div>${ev.clip?`<button class="play" data-p="${esc(ev.id)}" data-ns="1" aria-label="Ascolta">${IC.play}</button>`:''}</div>${ev.clip?'':'<p class="small mute" style="margin:6px 0 0">Nessuna registrazione salvata per questo evento.</p>'}`}
+ const near=sel.near;
+ return`<div class="row"><div class="sp"><div class="tm">${fT(sel.t)}</div><div style="font-weight:700;margin-top:4px">${sel.c<0?'Nessun dato':CLN[sel.c]}</div></div>${near?`<button class="play" data-p="${esc(near.id)}" data-ns="1" aria-label="Ascolta il momento più vicino">${IC.play}</button>`:''}</div>
+ <p class="small mute" style="margin:6px 0 0">${near?`Registrazione più vicina: ${near.type==='apnea'?'pausa sospetta':'russamento'} alle ${fT(near.t)} (${Math.max(1,Math.round(Math.abs(near.t-sel.t)/60000))} min ${near.t>=sel.t?'dopo':'prima'}).`:'Nessuna registrazione vicina a quest\'ora.'}</p>`}
+function hoursHTML(n,a){const h0=new Date(n.start);h0.setMinutes(0,0,0);const rows=[];
+ for(let t=+h0;t<n.end;t+=3600000){let sp=0,sf=0,tot=0;for(let i=Math.max(0,Math.floor((t-n.start)/60000));i<Math.min(a.C.length,Math.floor((t+3600000-n.start)/60000));i++){tot++;if(a.C[i]===2)sp++;if(a.C[i]===3)sf++}
+  if(!tot)continue;const p=n.ev.filter(e=>e.type==='apnea'&&!e.no&&e.t>=t&&e.t<t+3600000).length;
+  rows.push(`<button class="hr" data-h="${t}" aria-pressed="${selHour===t}"><span class="h">${pad(new Date(t).getHours())}:00</span><span class="t"><i style="width:${sf/60*100}%;background:var(--sn2)"></i><i style="width:${sp/60*100}%;background:var(--sn)"></i></span><span class="n">${sp+sf}′ russando${p?`<br><b>${p} paus${p>1?'e':'a'}</b>`:''}</span></button>`)}
+ return rows.join('')}
+function pickAt(n,x,W){const a=analyze(n),L=Math.max(1,n.min.length),x0=8,x1=W-8;
+ const mk=($('#tl')._mk||[]);let best=null,bd=26;for(const m of mk){const d=Math.abs(m.x-x);if(d<bd){bd=d;best=m}}
+ if(best){sel={ev:best.ev,t:best.ev.t};return best.ev.clip?best.ev:null}
+ const i=Math.max(0,Math.min(L-1,Math.floor((x-x0)/(x1-x0)*L))),t=n.start+i*60000+30000;
+ let near=null,nd=20*60000;for(const e of n.ev)if(e.clip&&!e.no){const d=Math.abs(e.t-t);if(d<nd){nd=d;near=e}}
+ sel={t,c:a.C[i]??-1,near};return null}
+function scrollToT(n,t){const w=$('#tlw'),cv=$('#tl');if(!w||!cv)return;const W=cv.clientWidth,L=Math.max(1,n.min.length);w.scrollLeft=Math.max(0,8+(W-16)*((t-n.start)/60000)/L-12)}
 function renderReport(){
  const R=$('#report'),NL=$('#nightList');
  $('#demoBtn2').hidden=nights.some(n=>n.demo);
@@ -489,7 +525,7 @@ function renderReport(){
   a.pph>=15?`Molte pause sospette (${a.pph.toFixed(1)} all'ora). Riascolta le clip: se senti silenzi seguiti da sbuffi o respiri affannosi, e succede per più notti, parlane con un medico.`:
   a.pph>=5?`Qualche pausa sospetta (${a.pph.toFixed(1)} all'ora). Vale la pena riascoltarle e tenere d'occhio l'andamento nelle prossime notti.`:
   a.score>=25?'Poche pause, ma il russamento è importante. Guarda in Andamento quali fattori lo peggiorano.':'Notte tranquilla: poche pause e russamento contenuto.';
- const evs=n.ev.filter(e=>e.clip&&(flt==='all'||(flt==='ap'&&e.type==='apnea')||(flt==='sn'&&e.type==='snore')||(flt==='no'&&e.no))).sort((x,y)=>x.t-y.t);
+ const evs=n.ev.filter(e=>e.clip&&(!selHour||(e.t>=selHour&&e.t<selHour+3600000))&&(flt==='all'||(flt==='ap'&&e.type==='apnea')||(flt==='sn'&&e.type==='snore')||(flt==='no'&&e.no))).sort((x,y)=>x.t-y.t);
  const apc=n.ev.filter(e=>e.type==='apnea'&&e.clip&&!e.no).length;
  R.innerHTML=`
  <div class="sleep"><span class="mute small">Sonno stimato${n.cut?' · registrazione interrotta':''}</span>
@@ -502,12 +538,17 @@ function renderReport(){
   <div class="kpi sn"><b>${Math.round(a.pctSn)}%</b><span>della notte russando · ${fH(a.snM).replace(' h ','h ')}</span></div>
  </div>
  <div class="verdict">${esc(verdict)}</div>
- <div class="card tl"><div class="row"><h3>La tua notte</h3><span class="sp"></span><span class="small mute">tocca un punto per ascoltare</span></div>
-  <canvas id="tl" style="margin-top:10px" aria-label="Traccia del sonno"></canvas>
+ <div class="card tl"><h3>La tua notte</h3>
+  <div class="chips" id="zoom" style="margin-top:10px">${[[1,'Notte intera'],[3,'Zoom 3×'],[6,'Zoom 6×']].map(([z,l])=>`<button class="chip" data-z="${z}" aria-pressed="${zoom===z}">${l}</button>`).join('')}</div>
+  <div class="tlgrid"><div class="lbl" style="height:${TLH}px">${LANES.map((l,i)=>`<span style="top:${i*LH}px;height:${LH}px">${l[1]}</span>`).join('')}<span style="top:${VT}px;height:${VB-VT}px">Volume</span></div>
+   <div class="tlw scroll" id="tlw"><canvas id="tl" aria-label="Traccia del sonno"></canvas></div></div>
+  ${zoom>1?'<p class="small mute" style="margin:4px 0 0">Scorri la traccia di lato con il dito</p>':''}
+  <div class="sel" id="sel">${selHTML(n)}</div>
   <div class="legend"><span><i style="background:var(--ap)"></i>pausa sospetta</span><span><i style="background:var(--sn)"></i>clip russamento</span><span><i style="background:#9a83f5"></i>volume</span></div>
   ${n.health?`<canvas id="hl" style="margin-top:14px" aria-label="Dati Apple Watch"></canvas><div class="legend"><span><i style="background:var(--ap)"></i>ossigeno %</span><span><i style="background:var(--lav)"></i>battito</span></div>`:''}
  </div>
- <div class="row" style="margin-top:22px;flex-wrap:wrap"><h3>Registrazioni</h3><span class="sp"></span>${apc?`<button class="btn" id="seqBtn">${IC.play} Ascolta le pause in fila</button>`:''}</div>
+ <div class="card"><h3>Ora per ora</h3><p class="small mute">Tocca un'ora per ingrandirla sulla traccia e vedere solo le sue registrazioni.</p><div id="hours">${hoursHTML(n,a)}</div></div>
+ <div class="row" style="margin-top:22px;flex-wrap:wrap"><h3>Registrazioni${selHour?` ${fT(selHour)}–${fT(selHour+3600000)}`:''}</h3><span class="sp"></span>${selHour?'<button class="btn ghost" id="allH">Mostra tutte</button>':''}${apc&&!selHour?`<button class="btn" id="seqBtn">${IC.play} Ascolta le pause in fila</button>`:''}</div>
  <div class="chips" style="margin-top:10px" id="flt">${[['all','Tutte'],['ap','Pause'],['sn','Russamento'],['no','Falsi allarmi']].map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${flt===k}">${l}</button>`).join('')}</div>
  <div id="clips">${evs.length?evs.map(clipHTML).join(''):'<p class="mute small" style="margin-top:12px">Nessuna registrazione in questo filtro.</p>'}</div>
  <div class="card"><h3>Fattori di questa notte</h3><div class="chips" id="facN" style="margin-top:10px">${FACTORS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${n.factors.includes(k)}">${l}</button>`).join('')}</div></div>
@@ -522,12 +563,15 @@ function clipHTML(e){const ap=e.type==='apnea';
  <div class="row"><button class="play" data-p="${esc(e.id)}" aria-label="Ascolta">${IC.play}</button><span class="sp"></span>
  <button class="ib" data-no="${esc(e.id)}" aria-pressed="${!!e.no}" aria-label="Segna come falso allarme" title="Falso allarme">${IC.flag}</button>
  <button class="ib" data-sh="${esc(e.id)}" aria-label="Condividi">${IC.share}</button></div></div>`}
-$('#nightList').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;stopAudio();cur=b.dataset.n;renderReport()});
+$('#nightList').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;stopAudio();cur=b.dataset.n;sel=null;selHour=null;renderReport()});
 $('#demoBtn2').onclick=makeDemo;
 $('#report').addEventListener('click',async e=>{
  const n=nights.find(x=>x.id===cur);if(!n)return;const t=e.target;let b;
  if(b=t.closest('#flt [data-k]')){flt=b.dataset.k;renderReport();return}
- if(b=t.closest('[data-p]')){const ev=n.ev.find(x=>x.id===b.dataset.p);if(playing&&playing.ev===ev){au.paused?au.play():au.pause();return}queue=[];play(ev);return}
+ if(b=t.closest('#zoom [data-z]')){const w=$('#tlw'),r=w?(w.scrollLeft+w.clientWidth/2)/w.scrollWidth:0;zoom=+b.dataset.z;renderReport();const w2=$('#tlw');if(w2)w2.scrollLeft=r*w2.scrollWidth-w2.clientWidth/2;return}
+ if(b=t.closest('[data-h]')){const h=+b.dataset.h;if(selHour===h){selHour=null;renderReport();return}selHour=h;if(zoom<6)zoom=6;renderReport();scrollToT(n,h);$('.tl').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.closest('#allH')){selHour=null;renderReport();return}
+ if(b=t.closest('[data-p]')){const ev=n.ev.find(x=>x.id===b.dataset.p);if(playing&&playing.ev===ev){au.paused?au.play():au.pause();return}queue=[];play(ev,undefined,!!b.dataset.ns);return}
  if(b=t.closest('[data-no]')){const ev=n.ev.find(x=>x.id===b.dataset.no);ev.no=!ev.no;await DB.put('nights',n);renderReport();renderHome();renderTrend();toast(ev.no?'Segnato come falso allarme: escluso dai conteggi':'Rimesso nei conteggi');return}
  if(b=t.closest('[data-sh]')){share(n.ev.find(x=>x.id===b.dataset.sh));return}
  if(b=t.closest('#facN [data-f]')){const k=b.dataset.f,i=n.factors.indexOf(k);i<0?n.factors.push(k):n.factors.splice(i,1);b.setAttribute('aria-pressed',i<0);await DB.put('nights',n);renderTrend();return}
@@ -539,12 +583,12 @@ $('#report').addEventListener('click',async e=>{
 
 /* ---------- audio ---------- */
 const au=$('#au');let playing=null,queue=[],url=null;
-async function play(ev,at){stopAudio(true);const c=await DB.get('clips',ev.clip);if(!c){toast('Registrazione non trovata');return}
+async function play(ev,at,ns){stopAudio(true);const c=await DB.get('clips',ev.clip);if(!c){toast('Registrazione non trovata');return}
  url=URL.createObjectURL(c.blob);au.src=url;playing={ev};
  const start=at!=null?at:(ev.type==='apnea'?Math.max(0,ev.off-4):0);
  const go=()=>{try{au.currentTime=start}catch(e){}au.play().catch(()=>{})};
  if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true});au.load();
- const card=$('#cl-'+CSS.escape(ev.id));if(card){document.querySelectorAll('.clip.hl').forEach(x=>x.classList.remove('hl'));card.classList.add('hl');card.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ const card=$('#cl-'+CSS.escape(ev.id));if(card){document.querySelectorAll('.clip.hl').forEach(x=>x.classList.remove('hl'));card.classList.add('hl');if(!ns)card.scrollIntoView({behavior:'smooth',block:'nearest'})}
  tick()}
 function stopAudio(keepQueue){au.pause();if(url)URL.revokeObjectURL(url);url=null;const p=playing;playing=null;if(!keepQueue)queue=[];if(p){drawWave(p.ev);setBtn(p.ev.id,false)}}
 function setBtn(id,on){const b=document.querySelector(`[data-p="${CSS.escape(id)}"]`);if(b){b.innerHTML=on?IC.pause:IC.play;b.setAttribute('aria-label',on?'Pausa':'Ascolta')}}
@@ -567,31 +611,33 @@ function drawWave(ev,t){const cv=document.querySelector(`canvas[data-w="${CSS.es
  for(let i=0;i<k;i++){const h=Math.max(2,ev.pk[i]*(H-20));const x=i*bw;c.fillStyle=x<px?'#b9a6ff':'#4a3f78';c.fillRect(x+bw*.18,(H+12-h)/2,Math.max(1,bw*.64),h)}
  if(px>=0){c.fillStyle='#f4efff';c.fillRect(px-1,16,2,H-16)}}
 const LANES=[[4,'Movimento','#8b7fb0'],[1,'Respiro','#9a83f5'],[0,'Silenzio','#5c4f99'],[2,'Russa piano','#5fd4c4'],[3,'Russa forte','#25a596']];
-function drawTL(){const cv=$('#tl');if(!cv)return;const n=nights.find(x=>x.id===cur);if(!n)return;const a=analyze(n);
- const H=250,[c,W]=cvs(cv,H),G=W<380?88:96,x0=G,x1=W-6,L=Math.max(1,n.min.length),X=i=>x0+(x1-x0)*i/L,lh=18,top=4;
- c.font='500 12px Manrope,sans-serif';c.textBaseline='middle';
- LANES.forEach(([k,l,col],li)=>{c.fillStyle='#a99ed0';c.fillText(l,0,top+li*lh+lh/2);c.fillStyle='rgba(255,255,255,.035)';c.fillRect(x0,top+li*lh+2,x1-x0,lh-4)});
+function drawTL(){const cv=$('#tl'),w=$('#tlw');if(!cv||!w)return;const n=nights.find(x=>x.id===cur);if(!n)return;const a=analyze(n);
+ cv.style.width=Math.round(w.clientWidth*zoom)+'px';
+ const H=TLH,[c,W]=cvs(cv,H),x0=8,x1=W-8,L=Math.max(1,n.min.length),X=i=>x0+(x1-x0)*i/L;
+ LANES.forEach((l,li)=>{c.fillStyle='rgba(255,255,255,.04)';c.fillRect(0,li*LH+2,W,LH-4)});
  const li=k=>LANES.findIndex(z=>z[0]===k);
- c.strokeStyle='rgba(185,166,255,.35)';c.lineWidth=1.2;c.beginPath();let prev=null;
- a.C.forEach((k,i)=>{if(k<0){prev=null;return}const y=top+li(k)*lh+lh/2;if(prev===null)c.moveTo(X(i),y);else if(prev!==y){c.lineTo(X(i),prev);c.lineTo(X(i),y)}prev=y;c.lineTo(X(i+1),y)});c.stroke();
- for(let i=0;i<a.C.length;){const k=a.C[i];let j=i;while(j<a.C.length&&a.C[j]===k)j++;if(k>=0){const l=LANES[li(k)];c.fillStyle=l[2];const y=top+li(k)*lh+4;c.beginPath();c.roundRect?c.roundRect(X(i),y,Math.max(2,X(j)-X(i)),lh-8,4):c.rect(X(i),y,Math.max(2,X(j)-X(i)),lh-8);c.fill()}i=j}
- const vT=112,vB=196;
- c.fillStyle='#a99ed0';c.fillText('Volume',0,(vT+vB)/2);
+ c.strokeStyle='rgba(185,166,255,.35)';c.lineWidth=1.4;c.beginPath();let prev=null;
+ a.C.forEach((k,i)=>{if(k<0){prev=null;return}const y=li(k)*LH+LH/2;if(prev===null)c.moveTo(X(i),y);else if(prev!==y){c.lineTo(X(i),prev);c.lineTo(X(i),y)}prev=y;c.lineTo(X(i+1),y)});c.stroke();
+ for(let i=0;i<a.C.length;){const k=a.C[i];let j=i;while(j<a.C.length&&a.C[j]===k)j++;if(k>=0){const l=LANES[li(k)];c.fillStyle=l[2];const y=li(k)*LH+5;c.beginPath();c.roundRect?c.roundRect(X(i),y,Math.max(2,X(j)-X(i)),LH-10,5):c.rect(X(i),y,Math.max(2,X(j)-X(i)),LH-10);c.fill()}i=j}
  const val=m=>m&&m.c?Math.max(0,m.r/m.c):0;
- const g=c.createLinearGradient(0,vT,0,vB);g.addColorStop(0,'rgba(154,131,245,.75)');g.addColorStop(1,'rgba(154,131,245,.05)');
- c.beginPath();c.moveTo(x0,vB);n.min.forEach((m,i)=>{const v=Math.min(1,val(m)/20);c.lineTo(X(i+.5),vB-v*(vB-vT))});c.lineTo(x1,vB);c.closePath();c.fillStyle=g;c.fill();
- c.fillStyle='rgba(19,14,32,.55)';c.fillRect(x0,0,X(a.on)-x0,vB);c.fillRect(X(a.wk),0,x1-X(a.wk),vB);
- const mk=[];
- for(const e of n.ev){if(!e.clip&&e.type==='snore')continue;const x=x0+(x1-x0)*((e.t-n.start)/60000)/L;const ap=e.type==='apnea';
-  c.strokeStyle=ap?'rgba(255,125,110,.5)':'rgba(95,212,196,.5)';c.lineWidth=1;c.beginPath();c.moveTo(x,vT-6);c.lineTo(x,vB);c.stroke();
-  c.fillStyle=e.no?'#6f6496':ap?'#ff7d6e':'#5fd4c4';c.beginPath();if(ap)c.arc(x,vT-8,5.5,0,7);else{c.moveTo(x,vT-14);c.lineTo(x+5,vT-8);c.lineTo(x,vT-2);c.lineTo(x-5,vT-8)}c.fill();mk.push({x,ev:e})}
+ const g=c.createLinearGradient(0,VT,0,VB);g.addColorStop(0,'rgba(154,131,245,.8)');g.addColorStop(1,'rgba(154,131,245,.06)');
+ c.beginPath();c.moveTo(x0,VB);n.min.forEach((m,i)=>{const v=Math.min(1,val(m)/20);c.lineTo(X(i+.5),VB-v*(VB-VT))});c.lineTo(x1,VB);c.closePath();c.fillStyle=g;c.fill();
+ c.fillStyle='rgba(19,14,32,.55)';c.fillRect(0,0,X(a.on),VB);c.fillRect(X(a.wk),0,W-X(a.wk),VB);
+ if(selHour){const xa=x0+(x1-x0)*((selHour-n.start)/60000)/L,xb=x0+(x1-x0)*((selHour+3600000-n.start)/60000)/L;c.fillStyle='rgba(185,166,255,.10)';c.fillRect(xa,0,xb-xa,VB)}
+ const mk=[],my=VT-12;
+ for(const e of n.ev){if(!e.clip&&e.type==='snore')continue;const x=x0+(x1-x0)*((e.t-n.start)/60000)/L,ap=e.type==='apnea';
+  c.strokeStyle=ap?'rgba(255,125,110,.45)':'rgba(95,212,196,.45)';c.lineWidth=1.2;c.beginPath();c.moveTo(x,my);c.lineTo(x,VB);c.stroke();
+  c.fillStyle=e.no?'#6f6496':ap?'#ff7d6e':'#5fd4c4';c.beginPath();if(ap)c.arc(x,my,8,0,7);else{c.moveTo(x,my-9);c.lineTo(x+8,my);c.lineTo(x,my+9);c.lineTo(x-8,my)}c.fill();
+  if(sel&&sel.ev===e){c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,my,12,0,7);c.stroke()}
+  mk.push({x,ev:e})}
  cv._mk=mk;
- c.fillStyle='#6f6496';c.font='500 11px Manrope,sans-serif';c.textBaseline='alphabetic';
- const st=new Date(n.start);const first=new Date(st);first.setMinutes(0,0,0);first.setHours(first.getHours()+1);
- const span=(n.end-n.start)/3600000,stepH=span>9?2:1;let lastX=-99;
- for(let t=+first;t<n.end;t+=3600000*stepH){const x=x0+(x1-x0)*((t-n.start)/60000)/L;if(x-lastX<34)continue;lastX=x;c.fillRect(x,vB+3,1,5);c.textAlign='center';c.fillText(pad(new Date(t).getHours()),x,vB+22)}
- c.textAlign='left';c.fillText(fT(n.start),x0,H-8);c.textAlign='right';c.fillText(fT(n.end),x1,H-8);c.textAlign='left';
- cv.onclick=ev=>{const r=cv.getBoundingClientRect(),x=ev.clientX-r.left;let best=null,bd=16;for(const m of cv._mk){const d=Math.abs(m.x-x);if(d<bd){bd=d;best=m}}if(best&&best.ev.clip){queue=[];play(best.ev)}else if(best)toast('Nessuna registrazione per questo evento')}}
+ if(sel&&!sel.ev){const x=x0+(x1-x0)*((sel.t-n.start)/60000)/L;c.fillStyle='#f4efff';c.fillRect(x-1,0,2,VB)}
+ c.fillStyle='#a99ed0';c.font='600 13px Manrope,sans-serif';c.textBaseline='alphabetic';c.textAlign='center';
+ const stepM=zoom>=6?30:zoom>=3?60:((n.end-n.start)/3600000>9?120:60);
+ const f=new Date(n.start);if(stepM===30)f.setMinutes(f.getMinutes()<30?30:60,0,0);else{f.setMinutes(0,0,0);f.setHours(f.getHours()+1)}
+ let lastX=-99;for(let t=+f;t<n.end;t+=stepM*60000){const x=x0+(x1-x0)*((t-n.start)/60000)/L;if(x-lastX<44)continue;lastX=x;c.fillRect(x-.5,VB+3,1,6);c.fillText(fT(t),Math.max(20,Math.min(W-20,x)),VB+26)}
+ c.textAlign='left';
+ cv.onclick=ev=>{const r=cv.getBoundingClientRect(),toPlay=pickAt(n,ev.clientX-r.left,W);$('#sel').innerHTML=selHTML(n);drawTL();if(toPlay){queue=[];play(toPlay,undefined,true)}}}
 function drawHL(){const cv=$('#hl');if(!cv)return;const n=nights.find(x=>x.id===cur);if(!n?.health)return;const H=140,[c,W]=cvs(cv,H),G=W<380?88:96,x0=G,x1=W-6,T=n.end-n.start,X=t=>x0+(x1-x0)*(t-n.start)/T,top=8,bot=H-22;
  c.font='500 12px Manrope,sans-serif';c.fillStyle='#a99ed0';c.textBaseline='middle';c.fillText('Apple Watch',0,top+8);
  c.fillStyle='rgba(255,255,255,.035)';c.fillRect(x0,top,x1-x0,bot-top);
