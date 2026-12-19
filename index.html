@@ -554,7 +554,7 @@ function renderReport(){
  <div class="card"><h3>Fattori di questa notte</h3><div class="chips" id="facN" style="margin-top:10px">${FACTORS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${n.factors.includes(k)}">${l}</button>`).join('')}</div></div>
  <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn ghost" id="delN">${IC.trash} Elimina questa notte</button></div>
  <p class="small mute" style="margin-top:14px">Stima basata solo sul suono: non è una diagnosi. Pausa sospetta = almeno ${n.s.apneaSec} s di silenzio${n.s.requireSnore?' dopo il russamento':''}.</p>`;
- drawAll()}
+ drawAll();preload(n)}
 function clipHTML(e){const ap=e.type==='apnea';
  const title=ap?`Pausa sospetta · ${Math.round(e.d)} s`:'Russamento';
  const sub=ap?(e.g>=20?'ripresa con un suono forte (sbuffo o respiro affannoso)':e.g>=10?'ripresa con un respiro rumoroso':'ripresa leggera'):(e.g>=20?'russamento forte':'russamento');
@@ -582,15 +582,22 @@ $('#report').addEventListener('click',async e=>{
 });
 
 /* ---------- audio ---------- */
-const au=$('#au');let playing=null,queue=[],url=null;
-async function play(ev,at,ns){stopAudio(true);const c=await DB.get('clips',ev.clip);if(!c){toast('Registrazione non trovata');return}
- url=URL.createObjectURL(c.blob);au.src=url;playing={ev};
+const au=$('#au');au.setAttribute('playsinline','');let playing=null,queue=[];
+const urls=new Map();
+async function preload(n){for(const e of n.ev)if(e.clip&&!urls.has(e.clip)){try{const c=await DB.get('clips',e.clip);if(c&&!urls.has(e.clip))urls.set(e.clip,URL.createObjectURL(c.blob))}catch(x){}}}
+function clearUrls(){for(const u of urls.values())URL.revokeObjectURL(u);urls.clear()}
+function play(ev,at,ns){stopAudio(true);
  const start=at!=null?at:(ev.type==='apnea'?Math.max(0,ev.off-4):0);
- const go=()=>{try{au.currentTime=start}catch(e){}au.play().catch(()=>{})};
- if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true});au.load();
- const card=$('#cl-'+CSS.escape(ev.id));if(card){document.querySelectorAll('.clip.hl').forEach(x=>x.classList.remove('hl'));card.classList.add('hl');if(!ns)card.scrollIntoView({behavior:'smooth',block:'nearest'})}
- tick()}
-function stopAudio(keepQueue){au.pause();if(url)URL.revokeObjectURL(url);url=null;const p=playing;playing=null;if(!keepQueue)queue=[];if(p){drawWave(p.ev);setBtn(p.ev.id,false)}}
+ const begin=src=>{au.src=src;playing={ev};
+  const seek=()=>{try{if(start>0)au.currentTime=start}catch(e){}};
+  au.addEventListener('loadedmetadata',seek,{once:true});
+  const p=au.play();if(p)p.catch(err=>{if(playing&&playing.ev===ev){setBtn(ev.id,false);toast('Audio bloccato: tocca di nuovo play e controlla il volume')}});
+  const card=$('#cl-'+CSS.escape(ev.id));if(card){document.querySelectorAll('.clip.hl').forEach(x=>x.classList.remove('hl'));card.classList.add('hl');if(!ns)card.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  setBtn(ev.id,true);tick()};
+ const u=urls.get(ev.clip);
+ if(u){begin(u);return}
+ DB.get('clips',ev.clip).then(c=>{if(!c){toast('Registrazione non trovata');return}const nu=URL.createObjectURL(c.blob);urls.set(ev.clip,nu);begin(nu)})}
+function stopAudio(keepQueue){au.pause();const p=playing;playing=null;if(!keepQueue)queue=[];if(p){drawWave(p.ev);setBtn(p.ev.id,false)}}
 function setBtn(id,on){const b=document.querySelector(`[data-p="${CSS.escape(id)}"]`);if(b){b.innerHTML=on?IC.pause:IC.play;b.setAttribute('aria-label',on?'Pausa':'Ascolta')}}
 au.addEventListener('play',()=>playing&&setBtn(playing.ev.id,true));
 au.addEventListener('pause',()=>playing&&setBtn(playing.ev.id,false));
@@ -679,7 +686,7 @@ for(const k in FMT){const i=$('#s-'+k);i.addEventListener('input',()=>{S[k]=+i.v
 $('#s-requireSnore').onchange=e=>{S.requireSnore=e.target.checked;saveS()};
 $('#demoBtn').onclick=makeDemo;
 $('#wipeBtn').onclick=async()=>{if(!await dialog('Cancellare tutto?','Tutte le notti e le registrazioni su questo telefono verranno eliminate.',[['Annulla',0,'ghost'],['Cancella',1,'pri']]))return;stopAudio();
- for(const n of await DB.all('nights')){for(const e of n.ev)if(e.clip)await DB.del('clips',e.clip);await DB.del('nights',n.id)}cur=null;await refresh();toast('Dati cancellati')};
+ for(const n of await DB.all('nights')){for(const e of n.ev)if(e.clip)await DB.del('clips',e.clip);await DB.del('nights',n.id)}cur=null;clearUrls();await refresh();toast('Dati cancellati')};
 $('#healthFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const M=$('#healthMsg');
  try{const h=parseHealth(JSON.parse(await f.text()));let hit=0;
   for(const n of nights){const inN=q=>q[0]>=n.start-600000&&q[0]<=n.end+600000;const part={spo2:h.spo2.filter(inN),hr:h.hr.filter(inN),rr:h.rr.filter(inN)};
