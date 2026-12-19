@@ -67,6 +67,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
 .apval{font-family:Sora;font-size:30px;font-weight:600;min-width:72px;text-align:center}
 .last{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .last b{display:block;font-family:Sora;font-size:22px;font-weight:600}
+.dq{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.drow{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;margin-top:12px}
+.drow>span{font-weight:600;font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--bg2);border-radius:14px;padding:3px;gap:3px}
+.seg button{min-height:42px;border-radius:11px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--lav);color:#1a1238}
+.drow input[type=time]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px;width:100%;color:var(--ink)}
+.stp{display:flex;align-items:center;gap:10px}
+.stp b{font-family:Sora;font-size:17px;font-weight:600;flex:1;text-align:center}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--card2);color:var(--mute)}
+.pill.r3{background:rgba(139,227,161,.16);color:var(--ok)}.pill.r2{background:rgba(185,166,255,.16);color:var(--lav)}
+.sg{margin-top:16px}
+.sgb,.cmp{display:grid;grid-template-columns:78px minmax(0,1fr) 52px;gap:10px;align-items:center;margin-top:6px;font-size:13px}
+.sgb .t,.cmp .t{height:10px;border-radius:5px;background:var(--bg2);overflow:hidden}
+.sgb .t i,.cmp .t i{display:block;height:100%;border-radius:5px}
+.cv{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.cv:first-of-type{border-top:0}
+.diff{font-family:Sora;font-weight:600;font-size:15px}
 .tips{margin:8px 0 0;padding-left:20px;color:var(--mute)}
 .tips li{margin:4px 0}
 </style>
@@ -98,10 +117,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
     <p class="small mute">Silenzio dopo il russamento che dura almeno questi secondi. Il riferimento clinico è 10 s. Altre regolazioni in Impostazioni.</p>
   </div>
 
+  <div class="card" id="nudgeHome" hidden></div>
   <div class="card">
-    <h3>Stanotte</h3>
-    <p class="small mute">Segna cosa c'è di diverso: in Andamento vedrai se cambia il russamento.</p>
-    <div class="chips" id="facHome" style="margin-top:10px"></div>
+    <h3>Diario della sera</h3>
+    <p class="small mute">Pochi tocchi prima di dormire. Dopo qualche notte, in Andamento vedi cosa peggiora o migliora il tuo russamento.</p>
+    <div id="diaryHome" data-copy="1"></div>
   </div>
 
   <div class="card" id="lastCard" hidden></div>
@@ -218,8 +238,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
       <input type="range" id="s-snoreGap" min="5" max="60" step="5"><span class="hint">Le pause sospette vengono registrate tutte, fino al massimo.</span></label>
   </div>
   <div class="card">
+    <h3>Spinta gentile <span class="small mute">sperimentale</span></h3>
+    <p class="small mute">Quando russi a lungo o inizia una pausa sospetta, il telefono emette un suono basso e breve per spingerti a cambiare posizione. Se continui, il suono cresce piano.</p>
+    <div class="seg" id="nmSeg" style="margin-top:12px"><button data-nm="off">Spenta</button><button data-nm="ab">Notti alterne</button><button data-nm="on">Sempre</button></div>
+    <p class="hint">Notti alterne è il test: una notte con i suoni e una senza, così Andamento confronta i risultati su di te.</p>
+    <div class="sw"><input type="checkbox" id="s-nudgeSnore"><div>Quando russi a lungo</div></div>
+    <label><span class="lab">Dopo quanto russamento <output id="o-nudgeAfter"></output></span><input type="range" id="s-nudgeAfter" min="30" max="180" step="15"></label>
+    <div class="sw"><input type="checkbox" id="s-nudgeApnea"><div>All'inizio di una pausa sospetta</div></div>
+    <label><span class="lab">Volume di partenza <output id="o-nudgeVol"></output></span><input type="range" id="s-nudgeVol" min="0.1" max="1" step="0.1"></label>
+    <button class="btn" id="testSnd" style="margin-top:14px">Prova il suono</button>
+    <p class="hint">Tieni il volume del telefono a metà. Ogni suono può svegliarti un po': nel test guarda anche le ore di sonno.</p>
+  </div>
+  <div class="card">
     <h3>Apple Watch</h3>
-    <p class="small mute">Con l'app <b>Health Auto Export</b> esporta in JSON ossigeno nel sangue, battito e frequenza respiratoria della notte, poi caricalo qui. Snorko li mette sulla stessa linea del tempo delle registrazioni.</p>
+    <p class="small mute">Con l'app <b>Health Auto Export</b> esporta in JSON <b>Analisi del sonno</b> (fasi), ossigeno nel sangue e battito della notte, poi carica il file qui. Per le fasi disattiva l'opzione che riassume i dati, così arrivano i singoli tratti di sonno. Snorko li mette sulla stessa linea del tempo dei suoni.</p>
     <div class="row" style="flex-wrap:wrap;margin-top:10px"><span class="btn file">Importa file JSON<input type="file" id="healthFile" accept=".json,application/json"></span></div>
     <p class="small" id="healthMsg"></p>
   </div>
@@ -227,7 +259,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
     <h3>Dati</h3>
     <p class="small mute">Tutto resta solo su questo telefono, niente server.</p>
     <div class="row" style="flex-wrap:wrap;margin-top:10px">
-      <button class="btn" id="demoBtn">Crea notte demo</button>
+      <button class="btn" id="demoBtn">Crea notti demo</button>
+      <button class="btn ghost" id="demoDel">Cancella notti demo</button>
       <button class="btn ghost" id="wipeBtn">Cancella tutto</button>
     </div>
   </div>
@@ -295,15 +328,47 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lav);outline-of
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SR=16000,RING=SR*180;
-const DEF={apneaSec:10,sens:9,lowRatio:.5,requireSnore:true,pre:10,post:8,maxClips:40,snoreGap:15,delay:0};
+const DEF={apneaSec:10,sens:9,lowRatio:.5,requireSnore:true,pre:10,post:8,maxClips:40,snoreGap:15,delay:0,nudgeMode:'off',nudgeSnore:true,nudgeApnea:true,nudgeAfter:60,nudgeVol:.5};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('snorko.s')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('snorko.s',JSON.stringify(S))}catch(e){}};
-const FACTORS=[['alcol','Alcol'],['cena','Cena pesante'],['naso','Naso chiuso'],['stanco','Molto stanco'],['schiena','Sulla schiena'],['fianco','Sul fianco'],['cerotto','Cerotto nasale'],['cuscino','Cuscino alto'],['tardi','A letto tardi']];
-const facName=k=>(FACTORS.find(f=>f[0]===k)||[k,k])[1];
-let tonight=new Set();
-try{tonight=new Set(JSON.parse(localStorage.getItem('snorko.f')||'[]'))}catch(e){}
-
+const TAGS=[['coffee','Caffè dopo le 16'],['nose','Naso chiuso'],['sport','Sport oggi'],['tired','Molto stanco'],['cerotto','Cerotto nasale'],['cuscino','Cuscino alto'],['tardi','A letto tardi'],['stress','Giornata stressante']];
+const DDEF={meal:'',size:1,salt:1,sweet:1,drinks:0,pos:'',tags:[]};
+const newDiary=()=>JSON.parse(JSON.stringify(DDEF));
+let diary=newDiary();
+try{const d=JSON.parse(localStorage.getItem('snorko.d')||'null');if(d)diary={...newDiary(),...d}}catch(e){}
+const saveDiary=()=>{try{localStorage.setItem('snorko.d',JSON.stringify(diary))}catch(e){}};
+function getDiary(n){if(n.diary)return n.diary;const f=n.factors||[];const d=newDiary();d.drinks=f.includes('alcol')?1:0;d.size=f.includes('cena')?2:1;d.pos=f.includes('schiena')?'schiena':f.includes('fianco')?'fianco':'';
+ for(const [o,k] of [['naso','nose'],['stanco','tired'],['cerotto','cerotto'],['cuscino','cuscino'],['tardi','tardi']])if(f.includes(o))d.tags.push(k);n.diary=d;return d}
+function mealGap(d,n){if(!d||!d.meal)return null;const [h,m]=d.meal.split(':').map(Number);if(isNaN(h))return null;const md=new Date(n.start);md.setHours(h,m||0,0,0);if(+md>n.start)md.setDate(md.getDate()-1);return(n.start-md)/3600000}
+function diaryHTML(d,canCopy){const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-sk="${k}" data-sv="${v}" aria-pressed="${d[k]===v}">${l}</button>`).join('')}</div>`;
+ const lvl=[[0,'Poco'],[1,'Normale'],[2,'Tanto']];
+ return`<div class="dq">${canCopy?'<button class="btn" data-q="same">Come ieri sera</button>':''}<button class="btn ghost" data-q="none">Niente di particolare</button></div>
+ <div class="drow"><span>Ultimo pasto</span><input type="time" data-tk="meal" value="${esc(d.meal||'')}" aria-label="Ora dell'ultimo pasto"></div>
+ <div class="drow"><span>Quantità</span>${seg('size',[[0,'Leggera'],[1,'Normale'],[2,'Abbondante']])}</div>
+ <div class="drow"><span>Salato</span>${seg('salt',lvl)}</div>
+ <div class="drow"><span>Dolce</span>${seg('sweet',lvl)}</div>
+ <div class="drow"><span>Alcol</span><div class="stp"><button class="step" data-dr="-1" aria-label="Un bicchiere in meno">−</button><b>${d.drinks} ${d.drinks===1?'bicchiere':'bicchieri'}</b><button class="step" data-dr="1" aria-label="Un bicchiere in più">+</button></div></div>
+ <div class="drow"><span>Ti addormenti</span>${seg('pos',[['schiena','Schiena'],['fianco','Fianco'],['pancia','Pancia']])}</div>
+ <div class="chips" style="margin-top:14px">${TAGS.map(([k,l])=>`<button class="chip" data-tg="${k}" aria-pressed="${d.tags.includes(k)}">${l}</button>`).join('')}</div>`}
+function bindDiary(root,sel,get,save){
+ root.addEventListener('click',e=>{const box=e.target.closest(sel);if(!box)return;const d=get();if(!d)return;let b;
+  if(b=e.target.closest('[data-sk]')){const k=b.dataset.sk;const v=k==='pos'?b.dataset.sv:+b.dataset.sv;d[k]=(k==='pos'&&d[k]===v)?'':v}
+  else if(b=e.target.closest('[data-dr]'))d.drinks=Math.max(0,Math.min(8,d.drinks+(+b.dataset.dr)));
+  else if(b=e.target.closest('[data-tg]')){const k=b.dataset.tg,i=d.tags.indexOf(k);i<0?d.tags.push(k):d.tags.splice(i,1)}
+  else if(b=e.target.closest('[data-q]')){if(b.dataset.q==='none'){const meal=d.meal;Object.assign(d,newDiary(),{meal})}else{const p=nights.find(x=>x.diary||(x.factors&&x.factors.length));if(p)Object.assign(d,JSON.parse(JSON.stringify(getDiary(p))));else{toast('Nessuna sera precedente');return}}}
+  else return;
+  save(d);box.innerHTML=diaryHTML(d,box.dataset.copy==='1')});
+ root.addEventListener('change',e=>{const i=e.target.closest('[data-tk]');if(!i||!i.closest(sel))return;const d=get();if(!d)return;d.meal=i.value;save(d)})}
+const VARS=[['alcol','Alcol, almeno 1 bicchiere',d=>d.drinks>=1],['alcol2','Alcol, 2 o più bicchieri',d=>d.drinks>=2],
+ ['cenatardi','Cena meno di 2 h prima di dormire',(d,n)=>{const g=mealGap(d,n);return g==null?null:g<2}],
+ ['abbondante','Cena abbondante',d=>d.size===2],['salato','Molto salato',d=>d.salt===2],['dolce','Molto dolce',d=>d.sweet===2],
+ ['schiena','Addormentato sulla schiena',d=>d.pos?d.pos==='schiena':null],
+ ...TAGS.map(([k,l])=>[k,l,d=>d.tags.includes(k)]),
+ ['nudge','Spinta gentile attiva',(d,n)=>n.nudge==null?null:!!n.nudge]];
+const STG={awake:['Sveglio','#d9d2f0'],rem:['REM','#f0a6ff'],core:['Leggero','#7c6cf0'],deep:['Profondo','#3d2f9a']};
+function chirp(ctx,vol){const t=ctx.currentTime+.02;[[0,440],[.3,554]].forEach(([d,fq])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(fq,t+d);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(Math.max(.001,vol),t+d+.05);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(ctx.destination);o.start(t+d);o.stop(t+d+.36)})}
+function nextNudge(){if(S.nudgeMode==='off')return null;if(S.nudgeMode==='on')return true;const last=nights.find(n=>n.nudge!=null&&!n.demo);return last?!last.nudge:true}
 const IC={
  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>',
@@ -347,6 +412,7 @@ let rec=null,wl=null;
 async function lock(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 class Rec{
  async start(){
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const AC=window.AudioContext||window.webkitAudioContext;this.ctx=new AC();await this.ctx.resume();
   this.sr=this.ctx.sampleRate;this.ratio=SR/this.sr;
@@ -357,7 +423,8 @@ class Rec{
   this.ring=new Float32Array(RING);this.pos=0;this.ph=0;this.acc=0;this.accN=0;
   this.fN=Math.round(this.sr*.1);this.fSq=0;this.fC=0;this.hist=[];this.floor=null;this.k=0;
   const now=Date.now();
-  this.n={id:'n'+now,start:now,end:null,s:{...S},factors:[...tonight],min:[],ev:[],gaps:[]};
+  this.n={id:'n'+now,start:now,end:null,s:{...S},diary:JSON.parse(JSON.stringify(diary)),factors:[],nudge:nextNudge(),min:[],ev:[],gaps:[]};
+  this.muteUntil=0;this.lastNudge=-1e12;this.nLvl=0;this.nChecks=[];
   this.seg=null;this.lb=null;this.pend=null;this.snT=[];this.lastSnClip=0;this.jobs=[];this.clips=0;this.lastFrame=now;this.gw=null;this.live={db:-90,f:null,sn:0};
   this.sp.onaudioprocess=e=>this.proc(e.inputBuffer.getChannelData(0));
   await DB.put('nights',this.n);
@@ -384,13 +451,15 @@ class Rec{
   while(this.n.min.length<mi)this.n.min.push(null);
   let m=this.n.min[mi];if(!m)m=this.n.min[mi]={r:0,c:0,sn:0,sl:0,ld:0};
   m.r+=db-f;m.c++;
+  this.checkNudges(now);
+  if(now<this.muteUntil){if(this.jobs.length)this.runJobs(false);return}
   const loud=db>f+s.sens,br=db>f+Math.max(3.5,s.sens*.5);
   if(loud){if(!this.seg)this.seg={t0:now,pk:db,rs:0,n:0,last:now};const g=this.seg;if(db>g.pk)g.pk=db;g.rs+=ratio;g.n++;g.last=now;m.ld+=.1}
   else if(this.seg&&now-this.seg.last>350)this.endSeg(now,si,f);
   if(br){if(this.pend)this.closePause(now,si,db-f);this.lb={t:now,si}}
   if(this.gw){if(now>this.gw.until)this.gw=null;else this.gw.ev.g=Math.max(this.gw.ev.g,+(db-f).toFixed(1))}
   if(this.lb&&!this.seg&&!br){const sil=now-this.lb.t;
-   if(!this.pend&&!this.lb.used&&sil>=s.apneaSec*1000)this.pend={t0:this.lb.t,si0:this.lb.si};
+   if(!this.pend&&!this.lb.used&&sil>=s.apneaSec*1000){this.pend={t0:this.lb.t,si0:this.lb.si};if(this.n.nudge&&s.nudgeApnea&&this.snT.some(t=>t<=this.lb.t&&t>this.lb.t-120000))this.nudge(now,'apnea')}
    if(this.pend&&sil>120000){this.pend=null;this.lb.used=true}}
   if(this.jobs.length)this.runJobs(false);
  }
@@ -398,15 +467,21 @@ class Rec{
   if(dur<.25||dur>3.5||r<s.lowRatio)return;
   const m=this.n.min[Math.floor((g.t0-this.n.start)/60000)];if(m){m.sn+=dur;m.sl=Math.max(m.sl,g.pk-f)}
   this.live.sn+=dur;this.snT.push(g.t0);while(this.snT.length&&this.snT[0]<now-600000)this.snT.shift();
+  if(this.n.nudge&&s.nudgeSnore){const k=this.snT.filter(t=>t>now-s.nudgeAfter*1000).length;if(k>=Math.max(4,Math.round(s.nudgeAfter/7)))this.nudge(now,'snore')}
   const recent=this.snT.filter(t=>t>now-30000).length;
   if(recent>=3&&now-this.lastSnClip>s.snoreGap*60000&&this.clips<s.maxClips){this.lastSnClip=now;
    this.addEv({type:'snore',t:now-20000,d:0,g:+(g.pk-f).toFixed(1)},si-20*SR,si+10*SR,20*SR)}}
  closePause(now,si,strength){const p=this.pend,s=this.n.s;this.pend=null;const dur=(now-p.t0)/1000;
+  if(p.nudge){const ne=this.n.ev.find(e=>e.type==='nudge'&&e.t===p.nudge);if(ne){ne.resume=+((now-p.nudge)/1000).toFixed(1);ne.ok=ne.resume<=10}}
   if(dur<s.apneaSec||dur>120)return;
   const snored=this.snT.some(t=>t<=p.t0&&t>p.t0-120000);
   if(s.requireSnore&&!snored)return;
-  const ev={type:'apnea',t:p.t0,d:+dur.toFixed(1),g:+strength.toFixed(1),sn:snored};
+  const ev={type:'apnea',t:p.t0,d:+dur.toFixed(1),g:+strength.toFixed(1),sn:snored,nudged:!!p.nudge};
   const pre=s.pre*SR;this.addEv(ev,p.si0-pre,si+s.post*SR,pre);this.gw={ev,until:now+2500}}
+ nudge(now,cause){if(now-this.lastNudge<45000)return;this.nLvl=now-this.lastNudge<300000?Math.min(4,this.nLvl+1):1;this.lastNudge=now;
+  try{chirp(this.ctx,this.n.s.nudgeVol*[.25,.45,.7,1][this.nLvl-1])}catch(e){}
+  this.muteUntil=now+2500;const ev={id:'u'+now.toString(36),type:'nudge',t:now,cause,lvl:this.nLvl,before:this.snT.filter(t=>t>now-120000).length};this.n.ev.push(ev);if(cause==='snore')this.nChecks.push(ev);if(cause==='apnea'&&this.pend)this.pend.nudge=now}
+ checkNudges(now){if(!this.nChecks.length)return;this.nChecks=this.nChecks.filter(ev=>{if(now<ev.t+120000)return true;ev.after=this.snT.filter(t=>t>ev.t+2500&&t<=ev.t+120000).length;ev.ok=ev.after<=ev.before*.5;return false})}
  addEv(ev,from,to,off){ev.id='e'+ev.t.toString(36)+Math.random().toString(36).slice(2,6);this.n.ev.push(ev);
   if(this.clips<this.n.s.maxClips){this.clips++;this.jobs.push({ev,from,to,off})}}
  runJobs(force){const rest=[];
@@ -439,7 +514,7 @@ async function noMic(e){
  if(v)makeDemo();
 }
 function liveUI(){if(!rec)return;const d=new Date();$('#clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
- const L=rec.live;$('#nstat').textContent=L.f===null?'Calibro il rumore di fondo…':(rec.ctx.state!=='running'?'Microfono in pausa: tieni Snorko aperto':'In ascolto');
+ const L=rec.live;$('#nstat').textContent=L.f===null?'Calibro il rumore di fondo…':(rec.ctx.state!=='running'?'Microfono in pausa: tieni Snorko aperto':'In ascolto'+(rec.n.nudge?' · spinta gentile attiva':rec.n.nudge===false?' · notte di controllo':''));
  $('#meter').style.width=L.f===null?'0%':Math.max(2,Math.min(100,(L.db-L.f)*4))+'%';
  $('#cSn').textContent=Math.round(L.sn/60*4);
  $('#cAp').textContent=rec.n.ev.filter(e=>e.type==='apnea').length;
@@ -454,7 +529,7 @@ $('#night').addEventListener('click',e=>{if(e.target.closest('#slide'))return;di
  kn.addEventListener('pointerup',end);kn.addEventListener('pointercancel',end);
  kn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();finish().then(reset)}})}
 async function finish(){if(!rec)return;clearInterval(uiT);const r=rec;rec=null;const n=await r.stop();try{wl&&wl.release()}catch(e){}wl=null;
- $('#night').hidden=true;cur=n.id;await refresh();go('report')}
+ $('#night').hidden=true;diary=newDiary();saveDiary();cur=n.id;await refresh();go('report')}
 $('#startBtn').onclick=startNight;
 
 /* ---------- analysis ---------- */
@@ -488,7 +563,9 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.
 /* ---------- home ---------- */
 function renderHome(){
  $('#apVal').textContent=S.apneaSec+' s';
- $('#facHome').innerHTML=FACTORS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${tonight.has(k)}">${l}</button>`).join('');
+ const dh=$('#diaryHome');dh.innerHTML=diaryHTML(diary,true);
+ const nh=$('#nudgeHome'),nn=nextNudge();nh.hidden=nn===null;
+ if(nn!==null)nh.innerHTML=`<div class="row"><span class="dot" style="background:${nn?'var(--sn)':'var(--dim)'}"></span><h3>${nn?'Stanotte: spinta gentile attiva':'Stanotte: notte di controllo'}</h3></div><p class="small mute">${S.nudgeMode==='ab'?(nn?'Test a notti alterne: stanotte il telefono emette un suono quando russi a lungo. Domani notte niente suoni, per confronto.':'Test a notti alterne: stanotte niente suoni, servono per il confronto. Domani notte si riattiva.'):'Il telefono emette un suono basso quando russi a lungo o inizia una pausa.'} Puoi cambiarlo in Impostazioni.</p>`;
  const n=nights[0],c=$('#lastCard');
  if(!n){c.hidden=false;c.innerHTML=`<h3>Nessuna notte ancora</h3><p class="small mute">Vuoi vedere com'è un report? Crea una notte demo con registrazioni finte.</p><button class="btn" id="demoHome" style="margin-top:8px">Crea notte demo</button>`;$('#demoHome').onclick=makeDemo;return}
  const a=analyze(n);c.hidden=false;
@@ -496,13 +573,14 @@ function renderHome(){
  <div class="last"><div><b>${fH(a.slept).replace(' min','′').replace(' h ','h ')}</b><span class="small mute">sonno</span></div><div><b style="color:var(--ap)">${a.ap}</b><span class="small mute">pause</span></div><div><b style="color:var(--sn)">${a.score}</b><span class="small mute">snore score</span></div></div>
  <button class="btn" id="openLast" style="margin-top:12px">Apri il report</button>`;
  $('#openLast').onclick=()=>{cur=n.id;renderReport();go('report')}}
-$('#facHome').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const k=b.dataset.f;tonight.has(k)?tonight.delete(k):tonight.add(k);b.setAttribute('aria-pressed',tonight.has(k));try{localStorage.setItem('snorko.f',JSON.stringify([...tonight]))}catch(e){}});
+bindDiary($('#diaryHome'),'#diaryHome',()=>diary,d=>{diary=d;saveDiary()});
 const setAp=v=>{S.apneaSec=Math.max(5,Math.min(40,v));saveS();renderHome();syncSet()};
 $('#apMinus').onclick=()=>setAp(S.apneaSec-1);$('#apPlus').onclick=()=>setAp(S.apneaSec+1);
 
 /* ---------- report ---------- */
 let flt='all',zoom=1,selHour=null,sel=null;
-const LH=28,VT=LH*5+30,VB=VT+86,TLH=VB+34;
+const LH=28,VT=LH*5+30,VB=VT+86;
+const hasSt=n=>!!(n.stages&&n.stages.length),th=n=>VB+34+(hasSt(n)?40:0);
 const CLN=['Silenzio','Respiro','Russamento piano','Russamento forte','Movimento o rumori'];
 function selHTML(n){
  if(!sel)return'<p class="mute" style="margin:0">Tocca un punto della traccia: ti dico cosa succedeva in quel momento e ti faccio ascoltare la registrazione più vicina.</p>';
@@ -548,21 +626,41 @@ function renderReport(){
  <div class="verdict">${esc(verdict)}</div>
  <div class="card tl"><h3>La tua notte</h3>
   <div class="chips" id="zoom" style="margin-top:10px">${[[1,'Notte intera'],[3,'Zoom 3×'],[6,'Zoom 6×']].map(([z,l])=>`<button class="chip" data-z="${z}" aria-pressed="${zoom===z}">${l}</button>`).join('')}</div>
-  <div class="tlgrid"><div class="lbl" style="height:${TLH}px">${LANES.map((l,i)=>`<span style="top:${i*LH}px;height:${LH}px">${l[1]}</span>`).join('')}<span style="top:${VT}px;height:${VB-VT}px">Volume</span></div>
+  <div class="tlgrid"><div class="lbl" style="height:${th(n)}px">${LANES.map((l,i)=>`<span style="top:${i*LH}px;height:${LH}px">${l[1]}</span>`).join('')}<span style="top:${VT}px;height:${VB-VT}px">Volume</span>${hasSt(n)?`<span style="top:${VB+8}px;height:24px">Fasi</span>`:''}</div>
    <div class="tlw scroll" id="tlw"><canvas id="tl" aria-label="Traccia del sonno"></canvas></div></div>
   ${zoom>1?'<p class="small mute" style="margin:4px 0 0">Scorri la traccia di lato con il dito</p>':''}
   <div class="sel" id="sel">${selHTML(n)}</div>
-  <div class="legend"><span><i style="background:var(--ap)"></i>pausa sospetta</span><span><i style="background:var(--sn)"></i>clip russamento</span><span><i style="background:#9a83f5"></i>volume</span></div>
+  <div class="legend"><span><i style="background:var(--ap)"></i>pausa sospetta</span><span><i style="background:var(--sn)"></i>clip russamento</span><span><i style="background:#9a83f5"></i>volume</span>${n.ev.some(e=>e.type==='nudge')?'<span><i style="background:#e3dbff"></i>spinta gentile</span>':''}${hasSt(n)?Object.values(STG).map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join(''):''}</div>
   ${n.health?`<canvas id="hl" style="margin-top:14px" aria-label="Dati Apple Watch"></canvas><div class="legend"><span><i style="background:var(--ap)"></i>ossigeno %</span><span><i style="background:var(--lav)"></i>battito</span></div>`:''}
  </div>
  <div class="card"><h3>Ora per ora</h3><p class="small mute">Tocca un'ora per ingrandirla sulla traccia e vedere solo le sue registrazioni.</p><div id="hours">${hoursHTML(n,a)}</div></div>
  <div class="row" style="margin-top:22px;flex-wrap:wrap"><h3>Registrazioni${selHour?` ${fT(selHour)}–${fT(selHour+3600000)}`:''}</h3><span class="sp"></span>${selHour?'<button class="btn ghost" id="allH">Mostra tutte</button>':''}${apc&&!selHour?`<button class="btn" id="seqBtn">${IC.play} Ascolta le pause in fila</button>`:''}</div>
  <div class="chips" style="margin-top:10px" id="flt">${[['all','Tutte'],['ap','Pause'],['sn','Russamento'],['no','Falsi allarmi']].map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${flt===k}">${l}</button>`).join('')}</div>
  <div id="clips">${evs.length?evs.map(clipHTML).join(''):'<p class="mute small" style="margin-top:12px">Nessuna registrazione in questo filtro.</p>'}</div>
- <div class="card"><h3>Fattori di questa notte</h3><div class="chips" id="facN" style="margin-top:10px">${FACTORS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${n.factors.includes(k)}">${l}</button>`).join('')}</div></div>
+ ${nudgeCard(n)}
+ ${hasSt(n)?stageHTML(stageStats([{n,a}]),'Russamento per fase del sonno','Fasi misurate da Apple Watch, suoni da Snorko.'):'<div class="card"><h3>Fasi del sonno</h3><p class="small mute">Dal solo suono non si possono misurare le fasi. Se importi i dati del sonno di Apple Watch (Impostazioni → Apple Watch), qui vedi in quale fase russi e fai più pause.</p></div>'}
+ <div class="card"><h3>Diario di questa sera</h3><div id="diaryN" data-copy="0">${diaryHTML(getDiary(n),false)}</div></div>
  <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn ghost" id="delN">${IC.trash} Elimina questa notte</button></div>
  <p class="small mute" style="margin-top:14px">Stima basata solo sul suono: non è una diagnosi. Pausa sospetta = almeno ${n.s.apneaSec} s di silenzio${n.s.requireSnore?' dopo il russamento':''}.</p>`;
  drawAll();preload(n)}
+function nudgeCard(n){if(n.nudge==null)return'';if(!n.nudge)return'<div class="card"><h3>Spinta gentile</h3><p class="mute">Notte di controllo del test: nessun suono. Serve per il confronto in Andamento.</p></div>';
+ const nd=n.ev.filter(e=>e.type==='nudge'),sn=nd.filter(e=>e.cause==='snore'&&e.ok!=null),ap=nd.filter(e=>e.cause==='apnea'&&e.ok!=null);
+ return`<div class="card"><h3>Spinta gentile</h3><div class="kpis"><div class="kpi"><b>${nd.length}</b><span>suoni stanotte</span></div><div class="kpi sn"><b>${sn.length?Math.round(sn.filter(e=>e.ok).length/sn.length*100)+'%':'–'}</b><span>volte in cui il russamento si è almeno dimezzato</span></div></div>
+ ${ap.length?`<p class="small mute" style="margin-top:10px">Dopo il suono a inizio pausa, il respiro è ripreso entro 10 s in ${ap.filter(e=>e.ok).length} casi su ${ap.length}.</p>`:''}</div>`}
+function stageMin(n){if(!hasSt(n))return null;const L=n.min.length,a=new Array(L).fill(null);for(const [s0,e0,k] of n.stages)for(let i=Math.max(0,Math.floor((s0-n.start)/60000));i<Math.min(L,Math.ceil((e0-n.start)/60000));i++)a[i]=k;return a}
+function stageStats(list){const o={};for(const k in STG)o[k]={m:0,sn:0,ap:0};let any=false;
+ for(const {n,a} of list){const sm=stageMin(n);if(!sm)continue;any=true;sm.forEach((k,i)=>{if(!k)return;o[k].m++;if(a.C[i]===2||a.C[i]===3)o[k].sn++});
+  for(const e of n.ev)if(e.type==='apnea'&&!e.no){const k=sm[Math.floor((e.t-n.start)/60000)];if(k)o[k].ap++}}
+ return any?o:null}
+function stageHTML(o,title,sub){if(!o)return'';const ks=['rem','core','deep'].filter(k=>o[k].m>0);if(!ks.length)return'';
+ const rate=k=>o[k].ap/(o[k].m/60),mx=Math.max(1,...ks.map(rate));
+ const worst=ks.filter(k=>k!=='awake'&&o[k].m>=20).sort((x,y)=>rate(y)-rate(x))[0];
+ const loud=ks.filter(k=>k!=='awake'&&o[k].m>=20).sort((x,y)=>o[y].sn/o[y].m-o[x].sn/o[x].m)[0];
+ return`<div class="card"><h3>${title}</h3><p class="small mute">${sub}</p>
+ ${ks.map(k=>{const s=o[k],ps=s.sn/s.m*100,ph=rate(k);return`<div class="sg"><div class="row"><span class="dot" style="background:${STG[k][1]}"></span><b>${STG[k][0]}</b><span class="sp"></span><span class="small mute">${fH(s.m).replace(' h ','h ')}</span></div>
+ <div class="sgb"><span>Russando</span><div class="t"><i style="width:${ps}%;background:var(--sn)"></i></div><span>${Math.round(ps)}%</span></div>
+ <div class="sgb"><span>Pause/ora</span><div class="t"><i style="width:${ph/mx*100}%;background:var(--ap)"></i></div><span>${ph.toFixed(1)}</span></div></div>`}).join('')}
+ ${worst&&o[worst].ap?`<div class="verdict">Russi di più nella fase <b>${STG[loud][0]}</b>; le pause sospette sono più frequenti in <b>${STG[worst][0]}</b>.${worst==='rem'?' È comune: in REM i muscoli della gola sono più rilassati.':''}</div>`:''}</div>`}
 function clipHTML(e){const ap=e.type==='apnea';
  const title=ap?`Pausa sospetta · ${Math.round(e.d)} s`:'Russamento';
  const sub=ap?(e.g>=20?'ripresa con un suono forte (sbuffo o respiro affannoso)':e.g>=10?'ripresa con un respiro rumoroso':'ripresa leggera'):(e.g>=20?'russamento forte':'russamento');
@@ -573,6 +671,7 @@ function clipHTML(e){const ap=e.type==='apnea';
  <button class="ib" data-sh="${esc(e.id)}" aria-label="Condividi">${IC.share}</button></div></div>`}
 $('#nightList').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;stopAudio();cur=b.dataset.n;sel=null;selHour=null;renderReport()});
 $('#demoBtn2').onclick=makeDemo;
+bindDiary($('#report'),'#diaryN',()=>{const n=nights.find(x=>x.id===cur);return n?getDiary(n):null},d=>{const n=nights.find(x=>x.id===cur);if(!n)return;n.diary=d;DB.put('nights',n);renderTrend()});
 {let sx=null,sy=0;const R=$('#report');
  R.addEventListener('touchstart',e=>{if(!e.target.closest('.sleep,.kpis,.verdict'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  R.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;
@@ -587,7 +686,6 @@ $('#report').addEventListener('click',async e=>{
  if(b=t.closest('[data-p]')){const ev=n.ev.find(x=>x.id===b.dataset.p);if(playing&&playing.ev===ev){au.paused?au.play():au.pause();return}queue=[];play(ev,undefined,!!b.dataset.ns);return}
  if(b=t.closest('[data-no]')){const ev=n.ev.find(x=>x.id===b.dataset.no);ev.no=!ev.no;await DB.put('nights',n);renderReport();renderHome();renderTrend();toast(ev.no?'Segnato come falso allarme: escluso dai conteggi':'Rimesso nei conteggi');return}
  if(b=t.closest('[data-sh]')){share(n.ev.find(x=>x.id===b.dataset.sh));return}
- if(b=t.closest('#facN [data-f]')){const k=b.dataset.f,i=n.factors.indexOf(k);i<0?n.factors.push(k):n.factors.splice(i,1);b.setAttribute('aria-pressed',i<0);await DB.put('nights',n);renderTrend();return}
  if(t.closest('#seqBtn')){queue=n.ev.filter(x=>x.type==='apnea'&&x.clip&&!x.no).sort((x,y)=>x.t-y.t);const f=queue.shift();if(f)play(f);return}
  if(t.closest('#delN')){if(await dialog('Eliminare questa notte?','Spariscono anche tutte le sue registrazioni. Non si può annullare.',[['Annulla',0,'ghost'],['Elimina',1,'pri']])){stopAudio();for(const ev of n.ev)if(ev.clip)await DB.del('clips',ev.clip);await DB.del('nights',n.id);cur=null;await refresh()}return}
  const w=t.closest('canvas.wave');if(w){const ev=n.ev.find(x=>x.id===w.dataset.w);const r=w.getBoundingClientRect();const p=(e.clientX-r.left)/r.width;
@@ -633,7 +731,7 @@ function drawWave(ev,t){const cv=document.querySelector(`canvas[data-w="${CSS.es
 const LANES=[[4,'Movimento','#8b7fb0'],[1,'Respiro','#9a83f5'],[0,'Silenzio','#5c4f99'],[2,'Russa piano','#5fd4c4'],[3,'Russa forte','#25a596']];
 function drawTL(){const cv=$('#tl'),w=$('#tlw');if(!cv||!w)return;const n=nights.find(x=>x.id===cur);if(!n)return;const a=analyze(n);
  cv.style.width=Math.round(w.clientWidth*zoom)+'px';
- const H=TLH,[c,W]=cvs(cv,H),x0=8,x1=W-8,L=Math.max(1,n.min.length),X=i=>x0+(x1-x0)*i/L;
+ const H=th(n),[c,W]=cvs(cv,H),x0=8,x1=W-8,L=Math.max(1,n.min.length),X=i=>x0+(x1-x0)*i/L;
  LANES.forEach((l,li)=>{c.fillStyle='rgba(255,255,255,.04)';c.fillRect(0,li*LH+2,W,LH-4)});
  const li=k=>LANES.findIndex(z=>z[0]===k);
  c.strokeStyle='rgba(185,166,255,.35)';c.lineWidth=1.4;c.beginPath();let prev=null;
@@ -644,8 +742,10 @@ function drawTL(){const cv=$('#tl'),w=$('#tlw');if(!cv||!w)return;const n=nights
  c.beginPath();c.moveTo(x0,VB);n.min.forEach((m,i)=>{const v=Math.min(1,val(m)/20);c.lineTo(X(i+.5),VB-v*(VB-VT))});c.lineTo(x1,VB);c.closePath();c.fillStyle=g;c.fill();
  c.fillStyle='rgba(19,14,32,.55)';c.fillRect(0,0,X(a.on),VB);c.fillRect(X(a.wk),0,W-X(a.wk),VB);
  if(selHour){const xa=x0+(x1-x0)*((selHour-n.start)/60000)/L,xb=x0+(x1-x0)*((selHour+3600000-n.start)/60000)/L;c.fillStyle='rgba(185,166,255,.10)';c.fillRect(xa,0,xb-xa,VB)}
+ if(hasSt(n)){for(const [s0,e0,k] of n.stages){const xa=x0+(x1-x0)*((s0-n.start)/60000)/L,xb=x0+(x1-x0)*((e0-n.start)/60000)/L;if(xb<x0||xa>x1)continue;c.fillStyle=STG[k][1];c.fillRect(Math.max(x0,xa),VB+10,Math.max(1,Math.min(x1,xb)-Math.max(x0,xa)),22)}}
  const mk=[],my=VT-12;
- for(const e of n.ev){if(!e.clip&&e.type==='snore')continue;const x=x0+(x1-x0)*((e.t-n.start)/60000)/L,ap=e.type==='apnea';
+ for(const e of n.ev){if(e.type==='nudge'){const x=x0+(x1-x0)*((e.t-n.start)/60000)/L;c.fillStyle='#e3dbff';c.beginPath();c.moveTo(x,VB-12);c.lineTo(x+5,VB-2);c.lineTo(x-5,VB-2);c.fill();continue}
+  if(!e.clip&&e.type==='snore')continue;const x=x0+(x1-x0)*((e.t-n.start)/60000)/L,ap=e.type==='apnea';
   c.strokeStyle=ap?'rgba(255,125,110,.45)':'rgba(95,212,196,.45)';c.lineWidth=1.2;c.beginPath();c.moveTo(x,my);c.lineTo(x,VB);c.stroke();
   c.fillStyle=e.no?'#6f6496':ap?'#ff7d6e':'#5fd4c4';c.beginPath();if(ap)c.arc(x,my,8,0,7);else{c.moveTo(x,my-9);c.lineTo(x+8,my);c.lineTo(x,my+9);c.lineTo(x-8,my)}c.fill();
   if(sel&&sel.ev===e){c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,my,12,0,7);c.stroke()}
@@ -653,9 +753,10 @@ function drawTL(){const cv=$('#tl'),w=$('#tlw');if(!cv||!w)return;const n=nights
  cv._mk=mk;
  if(sel&&!sel.ev){const x=x0+(x1-x0)*((sel.t-n.start)/60000)/L;c.fillStyle='#f4efff';c.fillRect(x-1,0,2,VB)}
  c.fillStyle='#a99ed0';c.font='600 13px Manrope,sans-serif';c.textBaseline='alphabetic';c.textAlign='center';
+ const AX=hasSt(n)?VB+40:VB;
  const stepM=zoom>=6?30:zoom>=3?60:((n.end-n.start)/3600000>9?120:60);
  const f=new Date(n.start);if(stepM===30)f.setMinutes(f.getMinutes()<30?30:60,0,0);else{f.setMinutes(0,0,0);f.setHours(f.getHours()+1)}
- let lastX=-99;for(let t=+f;t<n.end;t+=stepM*60000){const x=x0+(x1-x0)*((t-n.start)/60000)/L;if(x-lastX<44)continue;lastX=x;c.fillRect(x-.5,VB+3,1,6);c.fillText(fT(t),Math.max(20,Math.min(W-20,x)),VB+26)}
+ let lastX=-99;for(let t=+f;t<n.end;t+=stepM*60000){const x=x0+(x1-x0)*((t-n.start)/60000)/L;if(x-lastX<44)continue;lastX=x;c.fillRect(x-.5,AX+3,1,6);c.fillText(fT(t),Math.max(20,Math.min(W-20,x)),AX+26)}
  c.textAlign='left';
  cv.onclick=ev=>{const r=cv.getBoundingClientRect(),toPlay=pickAt(n,ev.clientX-r.left,W);$('#sel').innerHTML=selHTML(n);drawTL();if(toPlay){queue=[];play(toPlay,undefined,true)}}}
 function drawHL(){const cv=$('#hl');if(!cv)return;const n=nights.find(x=>x.id===cur);if(!n?.health)return;const H=140,[c,W]=cvs(cv,H),G=W<380?88:96,x0=G,x1=W-6,T=n.end-n.start,X=t=>x0+(x1-x0)*(t-n.start)/T,top=8,bot=H-22;
@@ -673,44 +774,82 @@ function drawAll(){if($('#v-report').hidden)return;drawTL();drawHL();const n=nig
 new ResizeObserver(()=>drawAll()).observe($('#report'));
 
 /* ---------- trend ---------- */
+let tm='score';
+const MET={score:['Snore score',a=>a.score,true,v=>String(Math.round(v))],pph:['Pause sospette all\'ora',a=>a.pph,true,v=>v.toFixed(1)],slept:['Ore di sonno',a=>a.slept/60,false,v=>v.toFixed(1)+' h']};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,vr=a=>{const m=mean(a);return a.length>1?a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1):0};
+const REL=['pochi dati','affidabilità bassa','affidabilità media','affidabilità alta'];
+function relOf(y,n0){if(y.length<3||n0.length<3)return 0;const se=Math.sqrt(vr(y)/y.length+vr(n0)/n0.length)||1e-9,z=Math.abs(mean(y)-mean(n0))/se;return z>=2?3:z>=1.3?2:1}
+function compareVars(A,key){const [,f,up]=MET[key],rows=[],untested=[];
+ for(const [k,l,fn] of VARS){const y=[],no=[];for(const x of A){const r=fn(x.d,x.n);if(r==null)continue;(r?y:no).push(f(x.a))}
+  if(!y.length){if(k!=='nudge'&&k!=='alcol2')untested.push(l);continue}if(!no.length)continue;
+  const my=mean(y),mn=mean(no);rows.push({k,l,my,mn,ny:y.length,nn:no.length,diff:my-mn,rel:relOf(y,no),bad:up?my>mn:my<mn})}
+ rows.sort((p,q)=>(q.rel>0)-(p.rel>0)||q.rel-p.rel||Math.abs(q.diff)/(Math.abs(q.mn)+1)-Math.abs(p.diff)/(Math.abs(p.mn)+1));return{rows,untested}}
 function renderTrend(){const T=$('#trend');
- if(!nights.length){T.innerHTML='<div class="empty">Qui vedrai come cambiano russamento e pause, notte dopo notte.</div>';return}
- const A=nights.slice(0,21).map(n=>({n,a:analyze(n)}));const L7=A.slice(0,7);
- const avg=f=>L7.reduce((s,x)=>s+f(x.a),0)/L7.length;
+ if(!nights.length){T.innerHTML='<div class="empty">Qui vedrai come cambiano russamento e pause, notte dopo notte, e cosa le influenza.</div>';return}
+ const A=nights.slice(0,90).map(n=>({n,a:analyze(n),d:getDiary(n)})).filter(x=>x.a.slept>=60),L7=A.slice(0,7);
+ if(!A.length){T.innerHTML='<div class="empty">Servono notti di almeno un\'ora.</div>';return}
+ const av=f=>mean(L7.map(x=>f(x.a)));
+ const [lab,,up,fmt]=MET[tm];const {rows,untested}=compareVars(A,tm);
+ const mx=Math.max(1e-6,...rows.flatMap(r=>[r.my,r.mn]));
+ const top=rows.find(r=>r.rel>=2);
+ const cmp=`<div class="card"><h3>Cosa cambia le tue notti</h3>
+ <div class="seg" id="tmSeg" style="margin-top:12px">${Object.entries(MET).map(([k,[l]])=>`<button data-tm="${k}" aria-pressed="${tm===k}">${k==='pph'?'Pause/ora':l}</button>`).join('')}</div>
+ ${top?`<div class="verdict">Con «${esc(top.l)}» ${lab.toLowerCase()} ${top.bad?'peggiora':'migliora'}: ${fmt(top.my)} contro ${fmt(top.mn)} (${top.ny} notti con, ${top.nn} senza).</div>`:`<p class="small mute" style="margin-top:12px">Ancora nessun effetto chiaro. Per un confronto affidabile servono almeno 3 notti con e 3 senza ogni abitudine.</p>`}
+ ${rows.map(r=>`<div class="cv"><div class="row"><b class="sp">${esc(r.l)}</b><span class="diff" style="color:${r.rel?(r.bad?'var(--ap)':'var(--ok)'):'var(--mute)'}">${r.diff>=0?'+':'−'}${fmt(Math.abs(r.diff))}</span></div>
+  <div class="cmp"><span>Con · ${r.ny}</span><div class="t"><i style="width:${r.my/mx*100}%;background:${r.bad?'var(--ap)':'var(--sn)'}"></i></div><span>${fmt(r.my)}</span></div>
+  <div class="cmp"><span>Senza · ${r.nn}</span><div class="t"><i style="width:${r.mn/mx*100}%;background:#5c4f99"></i></div><span>${fmt(r.mn)}</span></div>
+  <span class="pill r${r.rel}" style="margin-top:6px">${REL[r.rel]}</span></div>`).join('')}
+ ${untested.length?`<p class="small mute" style="margin-top:16px">Non ancora provati: ${untested.slice(0,5).map(esc).join(', ')}.</p>`:''}
+ <p class="small mute" style="margin-top:8px">Consiglio: cambia una cosa alla volta per qualche notte. Così il confronto dice cosa conta davvero per te.</p></div>`;
+ const on=A.filter(x=>x.n.nudge===true),off=A.filter(x=>x.n.nudge===false);let nud='';
+ if(on.length||off.length){const nd=on.flatMap(x=>x.n.ev.filter(e=>e.type==='nudge'&&e.ok!=null));
+  const row=(k)=>{const [l,f,u,fm]=MET[k];if(!on.length||!off.length)return'';const a1=mean(on.map(x=>f(x.a))),a0=mean(off.map(x=>f(x.a))),rel=relOf(on.map(x=>f(x.a)),off.map(x=>f(x.a)));const good=u?a1<a0:a1>a0;
+   return`<div class="sgb" style="grid-template-columns:minmax(0,1fr) auto auto"><span>${l}</span><span>${fm(a1)} con · ${fm(a0)} senza</span><span class="pill r${rel}">${rel?(good?'meglio':'peggio'):'pochi dati'}</span></div>`};
+  nud=`<div class="card"><h3>Test spinta gentile</h3><p class="small mute">${on.length} notti con i suoni, ${off.length} senza.${nd.length?` Dopo un suono il problema si è attenuato nel ${Math.round(nd.filter(e=>e.ok).length/nd.length*100)}% dei casi.`:''}</p>${row('score')}${row('pph')}${row('slept')}
+  ${on.length<3||off.length<3?'<p class="small mute" style="margin-top:10px">Servono almeno 3 notti per tipo per un verdetto.</p>':''}</div>`}
+ const acc=[];for(const {n,a} of A){for(let i=a.on;i<a.wk;i++){const h=Math.floor((i-a.on)/60);if(h>8)break;(acc[h]=acc[h]||{m:0,sn:0,ap:0}).m++;if(a.C[i]===2||a.C[i]===3)acc[h].sn++}
+  for(const e of n.ev)if(e.type==='apnea'&&!e.no){const h=Math.floor(((e.t-n.start)/60000-a.on)/60);if(h>=0&&acc[h])acc[h].ap++}}
+ const hx=Math.max(1,...acc.filter(Boolean).map(h=>h.ap/(h.m/60)));
+ const hrs=`<div class="card"><h3>In che momento della notte</h3><p class="small mute">Media delle notti, contando dall'ora in cui ti addormenti.</p>${acc.map((h,i)=>h&&h.m>=30?`<div class="sg"><b>${i+1}ª ora</b><div class="sgb"><span>Russando</span><div class="t"><i style="width:${h.sn/h.m*100}%;background:var(--sn)"></i></div><span>${Math.round(h.sn/h.m*100)}%</span></div><div class="sgb"><span>Pause/ora</span><div class="t"><i style="width:${h.ap/(h.m/60)/hx*100}%;background:var(--ap)"></i></div><span>${(h.ap/(h.m/60)).toFixed(1)}</span></div></div>`:'').join('')}</div>`;
+ const st=stageStats(A);
+ const stg=st?stageHTML(st,'Fasi del sonno, tutte le notti',`Su ${A.filter(x=>hasSt(x.n)).length} notti con i dati di Apple Watch.`):'';
  const mxS=Math.max(50,...A.map(x=>x.a.score)),mxP=Math.max(15,...A.map(x=>x.a.pph));
- let fac='';
- const fs=FACTORS.map(([k,l])=>{const w=A.filter(x=>x.n.factors.includes(k)),wo=A.filter(x=>!x.n.factors.includes(k));if(!w.length||!wo.length)return null;
-  const m=arr=>arr.reduce((s,x)=>s+x.a.score,0)/arr.length;return{l,w:m(w),wo:m(wo),nw:w.length}}).filter(Boolean);
- if(fs.length){const mx=Math.max(1,...fs.flatMap(f=>[f.w,f.wo]));
-  fac=`<div class="card fac"><h3>Cosa cambia il russamento</h3><p class="small mute">Snore score medio nelle notti con e senza ogni fattore.</p>${fs.map(f=>`<div class="r"><div><b>${esc(f.l)}</b><div class="small mute">${f.nw} nott${f.nw>1?'i':'e'}</div></div><div class="pair"><div class="t" title="con"><i style="width:${f.w/mx*100}%;background:var(--sn)"></i></div><div class="t" title="senza"><i style="width:${f.wo/mx*100}%;background:#4a3f78"></i></div><div class="small mute">con ${Math.round(f.w)} · senza ${Math.round(f.wo)}</div></div></div>`).join('')}</div>`}
- else fac=`<div class="card"><h3>Cosa cambia il russamento</h3><p class="small mute">Segna i fattori (alcol, cena pesante, posizione…) prima di dormire: dopo qualche notte con e senza, qui vedi l'effetto.</p></div>`;
- T.innerHTML=`<div class="kpis"><div class="kpi"><b>${fH(avg(a=>a.slept)).replace(' min','′').replace(' h ','h ')}</b><span>sonno medio · ultime ${L7.length}</span></div>
- <div class="kpi ap"><b>${avg(a=>a.pph).toFixed(1)}</b><span>pause sospette/ora</span></div>
- <div class="kpi sn"><b>${Math.round(avg(a=>a.score))}</b><span>snore score medio</span></div>
- <div class="kpi sn"><b>${Math.round(avg(a=>a.pctSn))}%</b><span>tempo russando</span></div></div>
- <div class="card bars"><h3>Snore score</h3>${A.map(({n,a})=>`<div class="r"><span class="small mute">${esc(fD(n.start))}</span><div class="t"><i style="width:${a.score/mxS*100}%;background:var(--sn)"></i></div><span class="small" style="text-align:right">${a.score}</span></div>`).join('')}</div>
- <div class="card bars"><h3>Pause sospette all'ora</h3>${A.map(({n,a})=>`<div class="r"><span class="small mute">${esc(fD(n.start))}</span><div class="t"><i style="width:${a.pph/mxP*100}%;background:var(--ap)"></i></div><span class="small" style="text-align:right">${a.pph.toFixed(1)}</span></div>`).join('')}</div>
- ${fac}`}
+ const per=`<div class="card"><h3>Notte per notte</h3>${A.slice(0,21).map(({n,a})=>`<div class="sg"><div class="row"><b>${esc(fD(n.start))}</b><span class="sp"></span><span class="small mute">${fH(a.slept).replace(' h ','h ')}${n.nudge?' · con spinta':''}</span></div>
+  <div class="sgb"><span>Score</span><div class="t"><i style="width:${a.score/mxS*100}%;background:var(--sn)"></i></div><span>${a.score}</span></div>
+  <div class="sgb"><span>Pause/ora</span><div class="t"><i style="width:${a.pph/mxP*100}%;background:var(--ap)"></i></div><span>${a.pph.toFixed(1)}</span></div></div>`).join('')}</div>`;
+ T.innerHTML=`<div class="kpis"><div class="kpi"><b>${fH(av(a=>a.slept)).replace(' min','′').replace(' h ','h ')}</b><span>sonno medio · ultime ${L7.length}</span></div>
+ <div class="kpi ap"><b>${av(a=>a.pph).toFixed(1)}</b><span>pause sospette/ora</span></div>
+ <div class="kpi sn"><b>${Math.round(av(a=>a.score))}</b><span>snore score medio</span></div>
+ <div class="kpi sn"><b>${Math.round(av(a=>a.pctSn))}%</b><span>tempo russando</span></div></div>
+ ${cmp}${nud}${stg}${hrs}${per}`}
+$('#trend').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(b){tm=b.dataset.tm;renderTrend()}});
 
 /* ---------- settings ---------- */
-const FMT={apneaSec:v=>v+' s',sens:v=>v+' dB',lowRatio:v=>Math.round(v*100)+'%',pre:v=>v+' s',post:v=>v+' s',maxClips:v=>v,snoreGap:v=>v+' min',delay:v=>v+' min'};
-function syncSet(){for(const k in FMT){const i=$('#s-'+k);if(i){i.value=S[k];$('#o-'+k).textContent=FMT[k](S[k])}}$('#s-requireSnore').checked=S.requireSnore}
+const FMT={nudgeAfter:v=>v+' s',nudgeVol:v=>Math.round(v*100)+'%',apneaSec:v=>v+' s',sens:v=>v+' dB',lowRatio:v=>Math.round(v*100)+'%',pre:v=>v+' s',post:v=>v+' s',maxClips:v=>v,snoreGap:v=>v+' min',delay:v=>v+' min'};
+function syncSet(){for(const k in FMT){const i=$('#s-'+k);if(i){i.value=S[k];$('#o-'+k).textContent=FMT[k](S[k])}}$('#s-requireSnore').checked=S.requireSnore;$('#s-nudgeSnore').checked=S.nudgeSnore;$('#s-nudgeApnea').checked=S.nudgeApnea;document.querySelectorAll('#nmSeg [data-nm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nm===S.nudgeMode))}
 for(const k in FMT){const i=$('#s-'+k);i.addEventListener('input',()=>{S[k]=+i.value;$('#o-'+k).textContent=FMT[k](S[k]);saveS();if(k==='apneaSec')$('#apVal').textContent=S.apneaSec+' s'})}
 $('#s-requireSnore').onchange=e=>{S.requireSnore=e.target.checked;saveS()};
+$('#s-nudgeSnore').onchange=e=>{S.nudgeSnore=e.target.checked;saveS()};$('#s-nudgeApnea').onchange=e=>{S.nudgeApnea=e.target.checked;saveS()};
+$('#nmSeg').onclick=e=>{const b=e.target.closest('[data-nm]');if(!b)return;S.nudgeMode=b.dataset.nm;saveS();syncSet();renderHome()};
+$('#testSnd').onclick=()=>{try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();ac.resume();chirp(ac,S.nudgeVol*.45);setTimeout(()=>ac.close(),1500)}catch(e){toast('Audio non disponibile')}};
+$('#demoDel').onclick=async()=>{const d=nights.filter(n=>n.demo);if(!d.length){toast('Nessuna notte demo');return}stopAudio();for(const n of d){for(const e of n.ev)if(e.clip)await DB.del('clips',e.clip);await DB.del('nights',n.id)}cur=null;await refresh();toast('Notti demo cancellate')};
 $('#demoBtn').onclick=makeDemo;
 $('#wipeBtn').onclick=async()=>{if(!await dialog('Cancellare tutto?','Tutte le notti e le registrazioni su questo telefono verranno eliminate.',[['Annulla',0,'ghost'],['Cancella',1,'pri']]))return;stopAudio();
  for(const n of await DB.all('nights')){for(const e of n.ev)if(e.clip)await DB.del('clips',e.clip);await DB.del('nights',n.id)}cur=null;clearUrls();await refresh();toast('Dati cancellati')};
 $('#healthFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const M=$('#healthMsg');
  try{const h=parseHealth(JSON.parse(await f.text()));let hit=0;
-  for(const n of nights){const inN=q=>q[0]>=n.start-600000&&q[0]<=n.end+600000;const part={spo2:h.spo2.filter(inN),hr:h.hr.filter(inN),rr:h.rr.filter(inN)};
-   if(part.spo2.length||part.hr.length){n.health=part;await DB.put('nights',n);hit++}}
-  M.textContent=hit?`Dati collegati a ${hit} nott${hit>1?'i':'e'}. Li trovi nel Report.`:`Letti ${h.spo2.length+h.hr.length} valori, ma nessuno cade negli orari delle notti registrate.`;renderReport()}
+  for(const n of nights){const inN=q=>q[0]>=n.start-600000&&q[0]<=n.end+600000;const part={spo2:h.spo2.filter(inN),hr:h.hr.filter(inN),rr:h.rr.filter(inN)},stg=h.stages.filter(q=>q[1]>n.start&&q[0]<n.end);
+   if(part.spo2.length||part.hr.length||stg.length){if(part.spo2.length||part.hr.length)n.health=part;if(stg.length)n.stages=stg;await DB.put('nights',n);hit++}}
+  M.textContent=(hit?`Dati collegati a ${hit} nott${hit>1?'i':'e'}${h.stages.length?', fasi del sonno comprese':''}. Li trovi nel Report.`:`Letti ${h.spo2.length+h.hr.length+h.stages.length} valori, ma nessuno cade negli orari delle notti registrate.`)+(h.agg&&!h.stages.length?' Le fasi sono arrivate riassunte: in Health Auto Export disattiva il riepilogo per il sonno.':'');renderReport();renderTrend()}
  catch(err){M.textContent='Non riesco a leggere il file: serve il JSON di Health Auto Export.'}};
-function parseHealth(j){const ms=j?.data?.metrics||j?.metrics||[],o={spo2:[],hr:[],rr:[]};
+function parseHealth(j){const ms=j?.data?.metrics||j?.metrics||[],o={spo2:[],hr:[],rr:[],stages:[],agg:false};
  const pd=s=>{const m=String(s).match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?\s*([+-]\d\d):?(\d\d)?/);return m?Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]||'00'}${m[7]}:${m[8]||'00'}`):Date.parse(s)};
- for(const m of ms){const nm=String(m.name||'').toLowerCase();const key=nm.includes('oxygen')?'spo2':nm==='heart_rate'?'hr':nm.includes('respiratory')?'rr':null;if(!key)continue;
+ for(const m of ms){const nm=String(m.name||'').toLowerCase();
+  if(nm.includes('sleep')){for(const d of m.data||[]){const v=String(d.value||d.stage||'').toLowerCase(),s0=pd(d.startDate||d.start),e0=pd(d.endDate||d.end);if(!v||isNaN(s0)||isNaN(e0)){if(d.sleepStart||d.asleep!=null||d.deep!=null)o.agg=true;continue}
+   const k=v.includes('deep')?'deep':v.includes('rem')?'rem':v.includes('awake')?'awake':(v.includes('bed')?null:'core');if(k)o.stages.push([s0,e0,k])}continue}
+  const key=nm.includes('oxygen')?'spo2':nm==='heart_rate'?'hr':nm.includes('respiratory')?'rr':null;if(!key)continue;
   for(const d of m.data||[]){const t=pd(d.date||d.startDate);let v=d.qty??d.Avg??d.avg??d.value;if(v==null||isNaN(t))continue;v=+v;if(key==='spo2'&&v<=1)v*=100;o[key].push([t,v])}}
- for(const k in o)o[k].sort((a,b)=>a[0]-b[0]);return o}
+ for(const k of ['spo2','hr','rr','stages'])o[k].sort((a,b)=>a[0]-b[0]);return o}
 
 /* ---------- demo night ---------- */
 function synth(kind,secs,pAt,pLen,seed){const n=Math.round(SR*secs),f=new Float32Array(n);let r=seed>>>0||1,lp=0,lp2=0;const rnd=()=>{r=(r*1664525+1013904223)>>>0;return r/4294967296*2-1};
@@ -721,30 +860,44 @@ function synth(kind,secs,pAt,pLen,seed){const n=Math.round(SR*secs),f=new Float3
   if(gasp){const u=(t-pAt-pLen)/1.2;f[i]=Math.sin(Math.PI*u)**.7*lp2*.9}
   else f[i]=e*(lp*1.4+buzz*Math.abs(lp)*2.2+buzz*.05)+z*.003}
  return f}
+function genStages(L,rnd){const st=[[0,12,'awake']];let t=12,cyc=0;
+ while(t<L-8){const len=88+Math.round(rnd()*16),deep=Math.max(4,Math.round((cyc<2?28:cyc<3?14:4)+rnd()*6)),rem=Math.round((cyc<1?8:cyc<3?18:28)+rnd()*6),core=Math.max(10,len-deep-rem),h=Math.round(core*.5);
+  for(const [k,d] of [['core',h],['deep',deep],['core',core-h],['rem',rem]]){if(t>=L-8)break;const e=Math.min(L-8,t+d);st.push([t,e,k]);t=e}
+  if(rnd()<.4&&t<L-10){st.push([t,t+2,'awake']);t+=2}cyc++}
+ st.push([t,L,'awake']);return st}
+async function genNight(start,L,d,nudge,seed,withClips){let r=seed>>>0||3;const rnd=()=>{r=(r*1664525+1013904223)>>>0;return r/4294967296};
+ const st=genStages(L,rnd),sm=new Array(L);for(const [a,b,k] of st)for(let i=a;i<b;i++)sm[i]=k;
+ const gap=mealGap(d,{start});
+ const E=Math.max(.4,1+.45*(d.drinks>=1)+.3*(d.drinks>=2)+.35*(gap!=null&&gap<2)+.3*d.tags.includes('nose')+.45*(d.pos==='schiena')+.15*(d.size===2)+.1*d.tags.includes('tired')-.25*d.tags.includes('cerotto')-(nudge?.3:0));
+ const min=[],ev=[];let on=false;
+ for(let i=0;i<L;i++){const k=sm[i]||'awake',m={r:0,c:600,sn:0,sl:0,ld:0};
+  if(k==='awake'){m.ld=18+rnd()*20;m.r=(7+rnd()*5)*600;on=false}
+  else{on=on?rnd()<Math.min(.96,.8+.06*E):rnd()<{core:.35,deep:.45,rem:.25}[k]*E*.22;
+   if(on){const hv=rnd()<Math.min(.9,.25*E+(k==='deep'?.15:0));m.sn=hv?12+rnd()*8:6+rnd()*6;m.sl=hv?19+rnd()*9:11+rnd()*6;m.ld=m.sn+rnd()*2;m.r=(hv?10:6+rnd()*3)*600;
+    if(rnd()<{rem:.13,core:.05,deep:.02}[k]*E*(d.pos==='schiena'?1.4:.8))ev.push({id:'e'+i,type:'apnea',t:start+i*60000+Math.round(rnd()*40000),d:Math.round(11+rnd()*20+(k==='rem'?6:0)),g:+(8+rnd()*22).toFixed(1),sn:true})}
+   else{m.ld=rnd()<.6?rnd()*5:0;m.r=(1+rnd()*2.5)*600}}
+  min.push(m)}
+ if(nudge){let run=0,last=-99;for(let i=0;i<L;i++){run=min[i].sn>=5?run+1:0;if(run===2&&i-last>3){last=i;ev.push({id:'u'+i,type:'nudge',t:start+i*60000,cause:'snore',lvl:1,before:9,ok:rnd()<.6})}}
+  for(const e of ev.filter(x=>x.type==='apnea'))if(rnd()<.7){const ok=rnd()<.6;ev.push({id:'v'+e.id,type:'nudge',t:e.t+10000,cause:'apnea',lvl:1,resume:+(ok?2+rnd()*7:11+rnd()*10).toFixed(1),ok});e.nudged=true}}
+ if(withClips)[.15,.45,.8].forEach((p,j)=>ev.push({id:'s'+j,type:'snore',t:start+Math.floor(L*p)*60000,d:0,g:+(14+rnd()*10).toFixed(1)}));
+ ev.sort((a,b)=>a.t-b.t);
+ const n={id:'n'+start,start,end:start+L*60000,s:{...S,apneaSec:10,requireSnore:true,delay:0},diary:d,factors:[],nudge,min,ev,gaps:[],demo:true,stages:st.map(([a,b,k])=>[start+a*60000,start+b*60000,k])};
+ const spo2=[],hr=[];for(let i=0;i<L;i+=5){const t=start+i*60000,near=ev.some(e=>e.type==='apnea'&&Math.abs(e.t-t)<5*60000);spo2.push([t,Math.round(near?89+rnd()*4:95+rnd()*3)]);hr.push([t,Math.round(({rem:60,deep:50}[sm[i]]||54)+rnd()*8+(near?6:0))])}
+ n.health={spo2,hr,rr:[]};
+ if(withClips){const ap=ev.filter(e=>e.type==='apnea'),step=Math.max(1,Math.ceil(ap.length/8));
+  for(const e of ev.filter(e=>e.type==='snore').concat(ap.filter((e,i)=>i%step===0))){const isAp=e.type==='apnea',secs=isAp?10+e.d+1.2+8:30,f=synth(e.type,secs,10,e.d,(e.t/1000)>>>0);
+   e.clip='c'+n.id+e.id;e.off=isAp?10:20;e.len=+secs.toFixed(2);e.pk=peaks(f);await DB.put('clips',{id:e.clip,night:n.id,blob:wav(f)})}}
+ return n}
 async function makeDemo(){
  if(nights.some(n=>n.demo)){cur=nights.find(n=>n.demo).id;renderReport();go('report');return}
- toast('Creo la notte demo…');
- const end=new Date();end.setHours(6,52,0,0);if(+end>Date.now()-3600000)end.setDate(end.getDate()-1);
- const L=437,start=+end-L*60000;let r=7;const rnd=()=>{r=(r*1664525+1013904223)>>>0;return r/4294967296};
- const heavy=[[150,225],[300,345]],light=[[42,110],[250,290],[380,420]],move=[[0,13],[132,138],[236,240],[431,437]];
- const inR=(i,R)=>R.some(([a,b])=>i>=a&&i<b);
- const min=[];for(let i=0;i<L;i++){let m={r:0,c:600,sn:0,sl:0,ld:0};
-  if(inR(i,move)){m.ld=20+rnd()*20;m.r=(7+rnd()*5)*600}
-  else if(inR(i,heavy)){m.sn=12+rnd()*8;m.sl=19+rnd()*9;m.ld=m.sn+rnd()*2;m.r=(9+rnd()*6)*600}
-  else if(inR(i,light)){m.sn=6+rnd()*6;m.sl=11+rnd()*6;m.ld=m.sn+rnd()*2;m.r=(5+rnd()*4)*600}
-  else{const q=rnd();m.ld=q<.6?rnd()*5:0;m.r=(1+rnd()*2.5)*600}min.push(m)}
- const s={...S,apneaSec:10,requireSnore:true};
- const n={id:'n'+start,start,end:+end,s,factors:['alcol','schiena'],min,ev:[],gaps:[],demo:true};
- const apM=[158,166,171,183,190,197,204,212,219,309,318,331,340,262];
- for(let k=0;k<apM.length;k++){const d=Math.round(11+rnd()*22);n.ev.push({id:'e'+k,type:'apnea',t:start+apM[k]*60000+Math.round(rnd()*40000),d,g:+(8+rnd()*22).toFixed(1),sn:true})}
- for(const [k,mm] of [[0,60],[1,175],[2,395]])n.ev.push({id:'s'+k,type:'snore',t:start+mm*60000,d:0,g:+(14+rnd()*10).toFixed(1)});
- const withClip=n.ev.filter((e,i)=>e.type==='snore'||i%2===0);
- for(const e of withClip){const ap=e.type==='apnea',pre=s.pre,post=s.post;const secs=ap?pre+e.d+1.2+post:30;
-  const f=synth(e.type,secs,pre,e.d,e.t%100000);e.clip='c'+e.id;e.off=ap?pre:20;e.len=+secs.toFixed(2);e.pk=peaks(f);
-  await DB.put('clips',{id:e.clip,night:n.id,blob:wav(f)})}
- const spo2=[],hr=[];for(let t=start;t<+end;t+=5*60000){const i=(t-start)/60000;const hv=inR(i,heavy);spo2.push([t,+(hv?92+rnd()*4:95+rnd()*3).toFixed(0)]);hr.push([t,+(hv?58+rnd()*12:52+rnd()*8).toFixed(0)])}
- n.health={spo2,hr,rr:[]};
- await DB.put('nights',n);cur=n.id;await refresh();go('report');toast('Notte demo pronta: tocca i punti per ascoltare')}
+ toast('Creo 14 notti demo…');
+ let r=11;const rnd=()=>{r=(r*1664525+1013904223)>>>0;return r/4294967296};
+ const today=new Date();today.setHours(0,0,0,0);let last=null;
+ for(let k=13;k>=0;k--){const bed=new Date(today);bed.setDate(bed.getDate()-k-1);bed.setHours(23,Math.round(rnd()*80)-20,0,0);
+  const mh=19.5+rnd()*3.3,d=newDiary();d.meal=pad(Math.floor(mh))+':'+pad(Math.floor((mh%1)*60));d.size=rnd()<.3?2:rnd()<.2?0:1;d.salt=rnd()<.25?2:1;d.sweet=rnd()<.25?2:1;d.drinks=rnd()<.4?(rnd()<.5?1:2):0;d.pos=rnd()<.5?'schiena':'fianco';
+  if(rnd()<.2)d.tags.push('nose');if(rnd()<.25)d.tags.push('tired');if(rnd()<.25)d.tags.push('sport');if(rnd()<.2)d.tags.push('cerotto');
+  const n=await genNight(+bed,Math.round(390+rnd()*80),d,k<10?k%2===0:null,(r=(r*7+k*13+1)>>>0),k===0);await DB.put('nights',n);last=n}
+ cur=last.id;await refresh();go('report');toast('Notti demo pronte: guarda anche Andamento')}
 
 /* ---------- boot ---------- */
 syncSet();renderHome();refresh();
