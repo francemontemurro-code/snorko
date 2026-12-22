@@ -10,6 +10,9 @@ const Scena = (() => {
     ["#5a4fb8", "#ffa56b", "#ffc48a", "#8f7fd6", 2.6, .15],
     ["#0b1446", "#3f4fa8", "#b9c8ff", "#5a63c4", 1.7, 1]
   ];
+  // la stessa rotta, ma con i toni sobri del turno degli adulti
+  const SERI = [["#2b4a62", "#dcb697"], ["#2f5a78", "#cbd5d6"], ["#27304d", "#cf8259"], ["#060c1a", "#2a3a54"]];
+  let serio = 0, serioV = 0, arco, faccine = [];
   let T, ren, scena, cam, ok = false, cielo, sole, emi, stelle, aurora, neve, nuvole, disco, luna;
   let aerei = [], isole = [], monti = [], palloni = [], coriandoli, cor = [];
   let fase = .1, faseV = .1, attivo = 0, vel = 1, spinta = 0, coperto = 0, copertoV = 0, lato = 0, latoV = 0, giro = false, fine = false, t = 0, scossa = 0;
@@ -38,14 +41,19 @@ const Scena = (() => {
     if (tipo != "panda") due(s => mesh(S, rosa, .34 * s, -.1, .32, .08, .05, .05));
     return g;
   }
+  function casco() {
+    const g = new T.Group(), cuoio = mat("#6b4427", { roughness:.7 }), ott = mat("#c99a5b", { metalness:.6, roughness:.3 }), v = mat("#9fc4cf", { roughness:.05, metalness:.3 });
+    g.add(mesh(new T.SphereGeometry(.535, 24, 12, 0, Math.PI * 2, 0, Math.PI * .4), cuoio, 0, .03, -.03));
+    [-1, 1].forEach(s => { const r = mesh(new T.TorusGeometry(.12, .035, 8, 20), ott, .15 * s, .33, .4); r.rotation.x = -.55; g.add(r); const l = mesh(new T.CircleGeometry(.12, 20), v, .15 * s, .335, .41); l.rotation.x = -.55; g.add(l) }); return g;
+  }
   function cappello() {
     const g = new T.Group(), rosso = mat("#e2231f", { roughness:.8 }), bianco = mat("#fff", { roughness:.95 });
     g.add(mesh(new T.TorusGeometry(.33, .1, 10, 24), bianco)); g.children[0].rotation.x = Math.PI / 2;
     g.add(mesh(new T.ConeGeometry(.33, .55, 18), rosso, 0, .27, 0)); const p = mesh(new T.SphereGeometry(.11, 12, 10), bianco, 0, .58, 0); g.add(p);
     return g;
   }
-  function aereo(colore, tipo) {
-    const g = new T.Group(), c = mat(colore, { roughness:.32 }), bianco = mat("#fffaf0", { roughness:.35 }), scuro = mat("#26304f"), metallo = mat("#dfe6f2", { metalness:.5, roughness:.25 });
+  function aereo(colore, tipo, ser) {
+    const g = new T.Group(), c = ser ? mat(new T.Color(colore).lerp(new T.Color("#101c28"), .5), { roughness:.3, metalness:.35 }) : mat(colore, { roughness:.32 }), bianco = mat("#fffaf0", { roughness:.35 }), scuro = mat("#26304f"), metallo = mat("#dfe6f2", { metalness:.5, roughness:.25 });
     // fusoliera: profilo tornito, muso verso +x
     const P = [[0, -1.75], [.13, -1.72], [.24, -1.45], [.42, -.8], [.58, 0], [.62, .55], [.56, 1.0], [.42, 1.28], [0, 1.34]].map(p => new T.Vector2(...p));
     const curva = new T.SplineCurve(P).getPoints(40).map(p => new T.Vector2(Math.max(0, p.x), p.y));
@@ -64,13 +72,15 @@ const Scena = (() => {
     const bordo = mesh(new T.TorusGeometry(.4, .07, 10, 28), scuro, 0, .55, 0, 1.12, .95, 1); bordo.rotation.x = Math.PI / 2; g.add(bordo);
     const vetro = mesh(new T.SphereGeometry(.42, 20, 12, 0, Math.PI, 0, Math.PI / 2), new T.MeshStandardMaterial({ color:"#bfeaff", transparent:true, opacity:.42, roughness:.05, side:2 }), .33, .56, 0, .5, .8, 1); vetro.rotation.y = Math.PI / 2; g.add(vetro);
     const pil = testa(tipo); pil.position.set(-.05, .98, 0); pil.rotation.y = 1.0; pil.scale.setScalar(1.02); g.add(pil);
-    if (tipo != "coniglio" && tipo != "rana") { const h = cappello(); h.position.set(-.12, 1.36, 0); h.rotation.z = .22; g.add(h) }
-    const sciarpa = mesh(new T.TorusGeometry(.3, .1, 10, 20), mat("#ffc933", { roughness:.9 }), -.05, .62, 0); sciarpa.rotation.x = Math.PI / 2; g.add(sciarpa);
+    if (ser) { const k = casco(tipo); k.position.copy(pil.position); k.rotation.copy(pil.rotation); g.add(k) } else if (tipo != "coniglio" && tipo != "rana") { const h = cappello(); h.position.set(-.12, 1.36, 0); h.rotation.z = .22; g.add(h) }
+    const sciarpa = mesh(new T.TorusGeometry(.3, .1, 10, 20), mat(ser ? "#e9dfc9" : "#ffc933", { roughness:.9 }), -.05, .62, 0); sciarpa.rotation.x = Math.PI / 2; g.add(sciarpa);
     const elica = new T.Group(); [0, 1, 2].forEach(i => { const p = mesh(new T.SphereGeometry(1, 12, 8), metallo, 0, 0, 0, .035, .42, .09); const q = new T.Group(); p.position.y = .45; q.add(p); q.rotation.x = i * Math.PI * 2 / 3; elica.add(q) });
     elica.add((() => { const d = mesh(new T.CircleGeometry(.88, 28), new T.MeshBasicMaterial({ color:"#fff", transparent:true, opacity:.16, side:2, depthWrite:false })); d.rotation.y = Math.PI / 2; return d })());
     elica.position.x = 1.5; g.add(elica);
     [-1, 1].forEach(s => { const r = mesh(new T.CylinderGeometry(.2, .2, .13, 18), scuro, .55, -.86, .42 * s); r.rotation.x = Math.PI / 2; g.add(r); const m = mesh(new T.CylinderGeometry(.09, .09, .15, 12), bianco, .55, -.86, .42 * s); m.rotation.x = Math.PI / 2; g.add(m); const z = mesh(new T.BoxGeometry(.09, .5, .07), metallo, .55, -.62, .36 * s); g.add(z) });
-    const fuori = new T.Group(); fuori.add(g); return Object.assign(fuori, { modello:g, elica, x:0, tx:0, capriola:0, tremo:0 });
+    const fuori = new T.Group(); fuori.add(g);
+    const palle = ["#ff4b3a", "#ffd23d", "#3fb6ff"].map((k, i) => { const q = new T.Group(); q.add(mesh(new T.SphereGeometry(.3, 18, 14), mat(k, { roughness:.25 }), 0, 1.15 + (i == 1 ? .28 : 0), 0, 1, 1.18, 1)); q.add(mesh(new T.CylinderGeometry(.012, .012, 1, 4), bianco, 0, .5, 0)); q.position.set(-1.75, .7, 0); q.rotation.z = .55 - i * .42; q.visible = false; fuori.add(q); return q });
+    return Object.assign(fuori, { palle, modello:g, elica, x:0, tx:0, capriola:0, tremo:0 });
   }
 
   function albero(luci) {
@@ -110,12 +120,12 @@ const Scena = (() => {
 
   function avvia(canvas) {
     T = window.THREE; if (!T) return false;
-    try { ren = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:"high-performance" }) } catch (e) { return false }
+    try { ren = new T.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:"high-performance" }) } catch (e) { return false }
     ren.outputColorSpace = T.SRGBColorSpace; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
-    dummy.o = new T.Object3D(); dummy.c = new T.Color();
-    // ritratti dei piloti
-    { const s = new T.Scene(), c = new T.PerspectiveCamera(30, 1, .1, 20); c.position.set(0, .16, 3.5); s.add(new T.HemisphereLight("#fff", "#c9b8e8", 2.2)); const d = new T.DirectionalLight("#fff", 2.4); d.position.set(-2, 3, 4); s.add(d); ren.setPixelRatio(1); ren.setSize(180, 180, false); ren.setClearColor(0, 0);
-      ANIMALI.forEach(a => { const g = testa(a); g.position.y = a == "coniglio" ? -.3 : -.02; if (a == "coniglio") g.scale.setScalar(.82); g.rotation.y = -.22; s.add(g); ren.render(s, c); avatar[a] = canvas.toDataURL(); s.remove(g) }) }
+    dummy.o = new T.Object3D(); dummy.c = new T.Color(); dummy.k = new T.Color();
+    // ritratti dei piloti, su una tela trasparente usa e getta
+    { const tela = document.createElement("canvas"), ren = new T.WebGLRenderer({ canvas:tela, antialias:true, alpha:true, preserveDrawingBuffer:true }); ren.toneMapping = T.ACESFilmicToneMapping; const s = new T.Scene(), c = new T.PerspectiveCamera(30, 1, .1, 20); c.position.set(0, .16, 3.5); s.add(new T.HemisphereLight("#fff", "#c9b8e8", 2.2)); const d = new T.DirectionalLight("#fff", 2.4); d.position.set(-2, 3, 4); s.add(d); ren.setPixelRatio(1); ren.setSize(180, 180, false); ren.setClearColor(0, 0);
+      [0, 1].forEach(z => ANIMALI.forEach(a => { const g = testa(a); if (z) g.add(casco()); g.position.y = a == "coniglio" ? -.3 : -.02; if (a == "coniglio") g.scale.setScalar(.82); g.rotation.y = -.22; s.add(g); ren.render(s, c); avatar[a + (z ? "g" : "")] = tela.toDataURL(); s.remove(g) })); ren.dispose(); ren.forceContextLoss() }
     scena = new T.Scene(); scena.fog = new T.Fog("#fff", 30, 115); cam = new T.PerspectiveCamera(36, 1, .5, 400);
     Object.assign(box, { tronco:new T.CylinderGeometry(.14, .18, .5, 8), cono:new T.ConeGeometry(1, 1, 12), palla:new T.SphereGeometry(1, 20, 14), cupola:new T.SphereGeometry(1, 28, 14), stella:new T.OctahedronGeometry(1), cubo:new T.BoxGeometry(1, 1, 1), tetto:new T.ConeGeometry(1, 1, 4), monte:new T.ConeGeometry(1, 1, 7, 1),
       mTronco:mat("#7a4a2c"), mVerde:mat("#1f8a5b", { roughness:.8 }), mNeve:mat("#ffffff", { roughness:.75, emissive:"#dfe9ff", emissiveIntensity:.3 }), mRoccia:mat("#8d7bb0", { flatShading:true, roughness:.95 }), mPorta:mat("#3b2a3f"), mFin:mat("#ffd76a", { emissive:"#ffb52e", emissiveIntensity:.8 }), mStella:mat("#ffd83d", { emissive:"#ffc400", emissiveIntensity:1.6 }),
@@ -126,13 +136,14 @@ const Scena = (() => {
     disco = alone("rgba(255,250,224,1)", "rgba(255,226,150,.5)"); disco.scale.setScalar(75); scena.add(disco); luna = alone("rgba(248,246,255,1)", "rgba(190,205,255,.35)"); luna.scale.setScalar(60); scena.add(luna);
     { const p = []; for (let i = 0; i < 420; i++) { const a = R(-1.5, 1.5), h = R(.05, 1.1); p.push(Math.sin(a) * 210, Math.sin(h) * 190, -Math.cos(a) * 210) } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); stelle = new T.Points(g, new T.PointsMaterial({ color:"#fff", size:2.6, sizeAttenuation:false, transparent:true, fog:false, depthWrite:false })); scena.add(stelle) }
     aurora = new T.Mesh(new T.PlaneGeometry(260, 60, 60, 1), new T.ShaderMaterial({ transparent:true, depthWrite:false, side:2, blending:T.AdditiveBlending, uniforms:{ t:{ value:0 }, k:{ value:0 } }, vertexShader:"uniform float t;varying vec2 u;void main(){u=uv;vec3 p=position;p.z+=sin(p.x*.05+t*.4)*9.;p.y+=sin(p.x*.035+t*.3)*8.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}", fragmentShader:"uniform float t,k;varying vec2 u;void main(){float s=.6+.4*sin(u.x*60.+sin(u.x*17.+t)*3.);float f=smoothstep(0.,.18,u.y)*pow(1.-u.y,1.6)*smoothstep(0.,.15,u.x)*smoothstep(1.,.85,u.x);gl_FragColor=vec4(mix(vec3(.15,.95,.6),vec3(.55,.3,1.),u.y)*f*s*k,1.);}" })); aurora.position.set(0, 52, -170); scena.add(aurora);
+    arco = new T.Group(); ["#ff5a4d", "#ff9d3c", "#ffe14d", "#58cf6b", "#4aa8ff", "#a26bf0"].forEach((c, i) => arco.add(new T.Mesh(new T.TorusGeometry(34 - i * 1.7, .87, 8, 60, Math.PI), new T.MeshBasicMaterial({ color:c, transparent:true, opacity:.72, fog:false, depthWrite:false })))); arco.position.set(-6, -14, -68); scena.add(arco);
     // monti lontani
     [[-105, 26, "#a99fd6"], [-72, 15, "#8e86c6"]].forEach(([z, h, c]) => { const m = mat(c, { flatShading:true, roughness:1 }); for (let i = 0; i < 11; i++) { const g = new T.Group(), H = h * R(.65, 1.2), W = H * R(.75, 1); const a = new T.Mesh(box.monte, m); a.scale.set(W, H, W * .6); const b = new T.Mesh(box.monte, box.mNeve); b.scale.set(W * .43, H * .43, W * .27); b.position.y = H * .295; g.add(a, b); g.rotation.y = 0; g.position.set(-130 + i * 26 + R(-6, 6), -15 + H / 2, z); g.v = z < -90 ? .8 : 1.6; g.w = 286; scena.add(g); monti.push(g) } });
     // mare di nuvole
     { const n = 190; nuvole = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), box.mNuv = mat("#ffffff", { roughness:1, emissive:"#ffffff", emissiveIntensity:.3 }), n); nuvole.d = []; for (let i = 0; i < n; i++) { const z = -62 + 74 * Math.sqrt(i / n); nuvole.d.push([R(-60, 60), -10.5 + R(-1.2, .9) + (z > 2 ? -2.2 : 0), z, R(2.6, 5.4), R(0, 6)]) } nuvole.frustumCulled = false; scena.add(nuvole) }
-    for (let i = 0; i < 9; i++) { const g = new T.Group(); for (let j = 0; j < 5; j++) g.add(mesh(box.palla, box.mNuv, (j - 2) * .95, R(-.15, .25), R(-.3, .3), [.7, 1.05, 1.35, 1, .65][j], [.6, .9, 1.1, .85, .55][j])); g.position.set(-52 + i * 13, R(1, 11), R(-42, -16)); g.scale.setScalar(R(.9, 1.7)); g.v = 4 + g.position.z * .04; g.w = 117; scena.add(g); isole.push(g) }
+    for (let i = 0; i < 9; i++) { const g = new T.Group(); for (let j = 0; j < 5; j++) g.add(mesh(box.palla, box.mNuv, (j - 2) * .95, R(-.15, .25), R(-.3, .3), [.7, 1.05, 1.35, 1, .65][j], [.6, .9, 1.1, .85, .55][j])); { const f = new T.Group(); [-1, 1].forEach(s => { f.add(mesh(box.palla, box.mPorta, .34 * s, .22, 1.3, .1, .15, .06)); f.add(mesh(box.palla, box.mGuance || (box.mGuance = mat("#ff9db0")), .66 * s, -.05, 1.2, .16, .1, .05)) }); const b = mesh(new T.TorusGeometry(.2, .045, 8, 18, Math.PI), box.mPorta, 0, .02, 1.33); b.rotation.z = Math.PI; f.add(b); g.add(f); faccine.push(f) } g.position.set(-52 + i * 13, R(1, 11), R(-42, -16)); g.scale.setScalar(R(.9, 1.7)); g.v = 4 + g.position.z * .04; g.w = 117; scena.add(g); isole.push(g) }
     [0, 2, 1, 3, 4, 2, 1].forEach((k, i) => { const g = isola(k); g.position.set(-46 + i * 15, [-4.4, -6.5, -4.8, -6, -5.2, -6.5, -5][i], [-13, -27, -17, -25, -14, -30, -21][i]); g.v = 3.4; g.w = 105; g.b = i; scena.add(g); isole.push(g) });
-    [["#f2452f", "#fff4dc"], ["#1f8fe8", "#ffd23d"], ["#9a55e0", "#ff9ec4"]].forEach((c, i) => { const g = pallone(...c); g.position.set(-30 + i * 32, 4 + i * 1.5, -22 - i * 5); g.v = 2.6; g.w = 96; g.b = i * 2; g.scale.setScalar(1.15); scena.add(g); isole.push(g) });
+    [["#f2452f", "#fff4dc"], ["#1f8fe8", "#ffd23d"], ["#9a55e0", "#ff9ec4"]].forEach((c, i) => { const g = pallone(...c); g.position.set(-30 + i * 32, 4 + i * 1.5, -22 - i * 5); g.v = 2.6; g.w = 96; g.b = i * 2; g.gioco = 1; g.scale.setScalar(1.15); scena.add(g); isole.push(g) });
     { const p = []; for (let i = 0; i < 260; i++) p.push(R(-22, 22), R(-10, 14), R(-26, 7)); const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); const k = document.createElement("canvas"); k.width = k.height = 32; const x = k.getContext("2d"); x.fillStyle = "#fff"; x.beginPath(); x.arc(16, 16, 14, 0, 7); x.fill(); neve = new T.Points(g, new T.PointsMaterial({ map:new T.CanvasTexture(k), size:.17, transparent:true, opacity:.9, depthWrite:false })); scena.add(neve) }
     { const n = 240; coriandoli = new T.InstancedMesh(new T.OctahedronGeometry(.13), new T.MeshStandardMaterial({ roughness:.4, emissive:"#fff", emissiveIntensity:.12 }), n); for (let i = 0; i < n; i++) { cor.push({ v:0, p:[0, -99, 0], s:[0, 0, 0] }); coriandoli.setColorAt(i, dummy.c.set(COL[i % 6])) } coriandoli.frustumCulled = false; scena.add(coriandoli) }
     ok = true; squadra([{ colore:0, animale:"orso" }]); misura(); addEventListener("resize", misura); requestAnimationFrame(ciclo); return true;
@@ -140,7 +151,7 @@ const Scena = (() => {
   let W = 1, H = 1;
   function misura() { if (!ok) return; W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix() }
 
-  function squadra(l) { if (!ok) return; aerei.forEach(a => scena.remove(a)); aerei = l.map((g, i) => { const a = aereo(COL[g.colore], g.animale); a.corsia = i; scena.add(a); return a }); attivo = 0 }
+  function squadra(l) { if (!ok) return; aerei.forEach(a => scena.remove(a)); aerei = l.map((g, i) => { const a = aereo(COL[g.colore], g.animale, g.tipo == "grandi"); a.v3 = g.vite; a.corsia = i; scena.add(a); return a }); attivo = 0 }
   function punti(l) { const m = l[attivo] || 0; aerei.forEach((a, i) => { a.p = l[i] || 0 }) }
   function scoppio(a, n, forza) { for (let i = 0, k = 0; i < cor.length && k < n; i++) if (cor[i].v <= 0) { k++; const c = cor[i], q = R(0, 6.28), w = R(-1, 1); c.v = R(1, 1.9); c.p = [a.position.x, a.position.y + .4, a.position.z]; c.s = [Math.cos(q) * forza * R(.4, 1), forza * R(.2, 1.1), w * forza] } }
   const ora = () => performance.now() / 1000; let prima = 0;
@@ -151,11 +162,13 @@ const Scena = (() => {
     const v = (calmo ? .35 : 1) * (1 + spinta * 4) * vel;
     // colori del cielo
     const f = Math.max(0, Math.min(2.999, fase * 3)), i = Math.floor(f), k = f - i, A = FASI[i], B = FASI[i + 1], mix = (n, o) => o.set(A[n]).lerp(dummy.c.set(B[n]), k), num = n => A[n] + (B[n] - A[n]) * k;
-    mix(0, cielo.material.uniforms.a.value); mix(1, cielo.material.uniforms.b.value); mix(1, scena.fog.color); mix(2, sole.color); mix(3, emi.groundColor); mix(2, emi.color).lerp(dummy.c.set("#ffffff"), .5); sole.intensity = num(4); emi.intensity = num(4) * .56;
+    mix(0, cielo.material.uniforms.a.value); mix(1, cielo.material.uniforms.b.value); mix(1, scena.fog.color);
+    serio += (serioV - serio) * Math.min(1, dt * 2.2); { const s = serio * .92, q = (n, o) => { dummy.k.set(SERI[i][n]).lerp(dummy.c.set(SERI[i + 1][n]), k); o.lerp(dummy.k, s) }; q(0, cielo.material.uniforms.a.value); q(1, cielo.material.uniforms.b.value); q(1, scena.fog.color) }
+    arco.children.forEach(m => m.material.opacity = .72 * Math.max(0, 1 - serio * 1.6)); arco.visible = serio < .6; const fs = Math.max(.001, 1 - serio); faccine.forEach(m => m.scale.setScalar(fs)); mix(2, sole.color); mix(3, emi.groundColor); mix(2, emi.color).lerp(dummy.c.set("#ffffff"), .5); sole.intensity = num(4) * (1 - serio * .22); emi.intensity = num(4) * .56;
     const no = num(5); box.mNeve.emissiveIntensity = box.mNuv.emissiveIntensity = .34 - no * .28; box.mNuv.emissive.copy(scena.fog.color).lerp(dummy.c.set("#ffffff"), .45); stelle.material.opacity = no; stelle.visible = no > .02; aurora.visible = no > .3; aurora.material.uniforms.k.value = Math.max(0, no - .3) * .9; aurora.material.uniforms.t.value = t; box.mFin.emissiveIntensity = .5 + no * 2.2; box.mLuci.forEach((m, j) => m.emissiveIntensity = .5 + (Math.sin(t * 3 + j * 1.6) + 1) * (.4 + no)); 
     disco.position.set(-34 + fase * 40, 46 - Math.pow(Math.abs(fase - .33) * 1.6, 1.5) * 66, -190); disco.visible = fase < .97; luna.position.set(34, 24 + no * 28, -188); luna.material.opacity = no;
     // scorrimento
-    [...isole, ...monti].forEach(g => { g.position.x -= g.v * v * dt; if (g.position.x < -g.w / 2) g.position.x += g.w; if (g.b != null) { if (g.y0 == null) g.y0 = g.position.y; g.position.y = g.y0 + Math.sin(t * .7 + g.b) * .3 } });
+    [...isole, ...monti].forEach(g => { g.position.x -= g.v * v * dt; if (g.position.x < -g.w / 2) g.position.x += g.w; if (g.gioco) g.scale.setScalar(1.15 * Math.max(.001, 1 - serio)); if (g.b != null) { if (g.y0 == null) g.y0 = g.position.y; g.position.y = g.y0 + Math.sin(t * .7 + g.b) * .3 } });
     nuvole.d.forEach((d, j) => { d[0] -= 3.6 * v * dt; if (d[0] < -60) d[0] += 120; const s = d[3] * (1 + Math.sin(t * .5 + d[4]) * .03); dummy.o.position.set(d[0], d[1], d[2]); dummy.o.rotation.set(0, 0, 0); dummy.o.scale.set(s * 1.25, s * .72, s); dummy.o.updateMatrix(); nuvole.setMatrixAt(j, dummy.o.matrix) }); nuvole.instanceMatrix.needsUpdate = true;
     { const p = neve.geometry.attributes.position; for (let j = 0; j < p.count; j++) { let x = p.getX(j) - (3 + (j % 5) * .6) * v * dt, y = p.getY(j) - (1 + (j % 3) * .5) * dt; if (x < -22) x += 44; if (y < -10) y += 24; p.setXY(j, x, y) } p.needsUpdate = true }
     // aerei: l'aereo di turno al centro, gli altri avanti o indietro secondo i punti
@@ -165,7 +178,7 @@ const Scena = (() => {
       let tx = q === 0 ? 0 : Math.max(-5.5, Math.min(5.5, diff * 1.6)) + (lato % 2 ? -1.3 : 1.5), tz = q === 0 ? 0 : -2.9 - lato * 1.7, ty = q === 0 ? 0 : .7 + (lato % 3) * .95;
       if (fine) { tx = q === 0 ? .2 : (lato % 2 ? -1 : 1) * (1.4 + lato * .5); }
       const e = Math.min(1, dt * 2.6); a.position.x += (tx - a.position.x) * e; a.position.z += (tz - a.position.z) * e; a.yy = (a.yy ?? ty) + (ty - (a.yy ?? ty)) * e;
-      a.position.y = a.yy + Math.sin(t * 1.5 + j * 1.9) * .16; a.elica.rotation.x += dt * 26;
+      a.position.y = a.yy + Math.sin(t * 1.5 + j * 1.9) * .16; a.elica.rotation.x += dt * 26; a.palle.forEach((q, m) => { q.visible = a.v3 > m; q.rotation.x = Math.sin(t * 2 + m) * .12; q.rotation.z = .55 - m * .42 + Math.sin(t * 1.6 + m * 2) * .08 });
       a.capriola = Math.max(0, a.capriola - dt / 1.1); a.tremo = Math.max(0, a.tremo - dt / 1.1); const s = 1 - a.capriola, giroX = a.capriola > 0 ? (1 - Math.pow(1 - s, 3)) * Math.PI * 2 : 0;
       a.modello.rotation.set(Math.sin(t * 1.1 + j) * .09 + giroX, 0, Math.sin(t * 1.3 + j * 2) * .05 + (a.capriola > 0 ? Math.sin(s * Math.PI) * .3 : 0) + (a.tremo > 0 ? Math.sin(t * 34) * .16 * a.tremo - a.tremo * .22 : 0)); if (a.tremo > 0) a.position.y -= Math.sin(a.tremo * Math.PI) * .8;
       a.position.x += a.capriola > 0 ? Math.sin(s * Math.PI) * dt * 5 : 0;
@@ -181,7 +194,7 @@ const Scena = (() => {
 
   return { avvia, squadra, punti, COL, ANIMALI, avatar, fermo:false,
     scatto:(s = 1) => { for (let i = 0; i < s * 30; i++) passo(1 / 30); ren.render(scena, cam) },
-    turno:i => { attivo = i }, cielo:f => { faseV = f }, copri:(px, lx = 0) => { copertoV = px; latoV = lx }, home:b => { giro = b }, festa:b => { fine = b },
-    giusta:() => { const a = aerei[attivo]; if (!a) return; a.capriola = calmo ? 0 : 1; spinta = 1; scoppio(a, 60, 5) },
+    turno:i => { attivo = i }, vite:l => aerei.forEach((a, i) => { a.v3 = l[i] }), stile:g => { serioV = g ? 1 : 0 }, cielo:f => { faseV = f }, copri:(px, lx = 0) => { copertoV = px; latoV = lx }, home:b => { giro = b }, festa:b => { fine = b },
+    giusta:() => { const a = aerei[attivo]; if (!a) return; a.capriola = calmo ? 0 : 1; spinta = serioV ? .55 : 1; scoppio(a, serioV ? 16 : 70, serioV ? 3.5 : 5) },
     sbagliata:() => { const a = aerei[attivo]; if (!a) return; a.tremo = calmo ? 0 : 1; scossa = calmo ? 0 : .6 } };
 })();
