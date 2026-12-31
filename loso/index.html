@@ -97,6 +97,7 @@ label{display:grid;gap:5px;font-weight:800}
 .podio .p1 s{height:170px;background:var(--rosso)}.podio .p2 s{height:120px}.podio .p3 s{height:84px}
 #stato{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;text-align:center;font-weight:800;z-index:9}
 #stato[hidden]{display:none}
+body:has(#stato:not([hidden])) #app{padding-bottom:90px}
 .spingi{margin-top:auto}
 </style>
 </head>
@@ -2576,7 +2577,7 @@ const HEAD=1800,PRONTI=3500,ESITO=8000;
    insieme: ogni messaggio viaggia su tutti, i doppioni vengono scartati. ---- */
 const LOCALE=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const prova=LOCALE&&new URLSearchParams(location.search).get('server');
-const SERVER=prova?prova.split(','):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const SERVER=prova?prova.split(','):['wss://mqtt.eclipseprojects.io:443/mqtt','wss://public.cloud.shiftr.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const enc=new TextEncoder,dec=new TextDecoder;
 function Rete(ascolta,suMsg){
   let chiusa=false;const visti=new Set,linee=SERVER.map(u=>({u,ok:false,ws:null,att:0}));
@@ -2587,7 +2588,7 @@ function Rete(ascolta,suMsg){
     try{ws=L.ws=new WebSocket(L.u,'mqtt')}catch{return riprova(L)}
     ws.binaryType='arraybuffer';
     const lento=setTimeout(()=>ws.close(),9000);
-    ws.onopen=()=>ws.send(pacco(0x10,[...str('MQTT'),4,2,0,60,...str('loso'+rnd(14))]));
+    ws.onopen=()=>{const u=L.u.includes('shiftr.io');ws.send(pacco(0x10,[...str('MQTT'),4,u?0xc2:2,0,60,...str('loso'+rnd(14)),...(u?[...str('public'),...str('public')]:[])]))};
     ws.onmessage=e=>{
       const n=new Uint8Array(e.data),t=new Uint8Array(buf.length+n.length);t.set(buf);t.set(n,buf.length);buf=t;
       for(;;){
