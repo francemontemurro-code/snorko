@@ -2695,14 +2695,14 @@ azioni.rispondi=v=>{
 
 /* ---- schermate di gioco, uguali per host e giocatori ---- */
 function disegna(){
-  const o=V;if(!o)return;const f=JSON.stringify([o.f,o.i,o.r,o.pl,mia.a,mia.k,G&&G.auto]);if(f===firma)return;firma=f;
+  const o=V;if(!o)return;const f=JSON.stringify([o.f,o.i,o.r,o.pl,mia.a,mia.k,G&&[G.auto,pref.fonte]]);if(f===firma)return;firma=f;
   const host=!!G,me=o.pl.find(p=>p.id===io),pos=o.pl.indexOf(me)+1;let h='';
   if(o.f==='attesa'){
     const url=location.href.split('#')[0].split('?')[0]+'#'+cod,web=WEB;
     const lista=`<div class="card" style="background:#ffffff66"><h2>${o.pl.length?o.pl.length===1?'1 giocatore':o.pl.length+' giocatori':'Ancora nessuno'}</h2><div class="gente">${o.pl.map(p=>`<${host&&p.id!==io?'button data-x="togli" data-v="'+E(p.id)+'" aria-label="Togli '+E(p.n)+'"':'span'} class="p ${p.on?'':'via'}">${faccia(p.id)}${E(p.n)}</${host&&p.id!==io?'button':'span'}>`).join('')}</div>${host&&o.pl.some(p=>p.id!==io)?'<p class="nota">Tocca un nome per toglierlo.</p>':''}</div>`;
     if(host){
       h=`<div class="due"><div class="card"><p style="text-align:center">Il codice della partita</p><div class="codice">${E(cod)}</div>${web?`<div class="qr">${qr(url)}</div><p class="nota" style="text-align:center">Inquadra il codice con la fotocamera</p><button class="btn chiaro" style="border:3px solid" data-x="invita" data-v="${E(url)}">Manda il link</button>`:'<p>Questa è un\'anteprima: gli altri potranno entrare quando la pagina sarà pubblicata. Intanto prova con i giocatori finti.</p>'}</div>
-      <div style="display:grid;gap:14px">${lista}<button class="btn" data-x="via" ${o.pl.length?'':'disabled'}>Inizia il quiz</button><div class="riga tra"><button class="link" data-x="finto">Aggiungi un giocatore finto</button><button class="link" data-x="chiudi">Chiudi</button></div></div></div>`;
+      <div style="display:grid;gap:14px">${lista}${elenchi.some(l=>l.q.length)?`<div class="card"><h2>Domande di questa partita</h2>${fonti()}</div>`:''}<button class="btn" data-x="via" ${o.pl.length?'':'disabled'}>Inizia il quiz</button><div class="riga tra"><button class="link" data-x="finto">Aggiungi un giocatore finto</button><button class="link" data-x="chiudi">Chiudi</button></div></div></div>`;
     }else h=`<div class="pronti">${me?`<div>${faccia(io).replace('class="fac"','style="width:110px"')}</div><h2>Ci sei, ${E(me.n)}!</h2><p>Aspettiamo che l'host dia il via.</p>`:'<h2>Sto entrando…</h2>'}</div>${lista}<button class="link" data-x="esci">Esci</button>`;
   }
   if(o.f==='via')h=`<div class="pronti"><p>Domanda ${o.i+1} di ${o.tot}</p><h2>${E(o.c)}</h2><div class="big n" id="conto">3</div></div>`;
@@ -2722,7 +2722,7 @@ function disegna(){
   if(o.f==='fine'){
     const [a,b,c]=o.pl,g=(p,k)=>p?`<div class="p${k}">${faccia(p.id)}<span>${E(p.n)}<br>${p.s}</span><s>${k}</s></div>`:'<div></div>';
     h=`<h1 style="font-size:clamp(38px,11vw,76px);text-align:center;margin-top:10px">${a?.id===io?'Hai vinto!':E(a?.n||'Nessuno')+' vince!'}</h1><div class="podio">${g(b,2)+g(a,1)+g(c,3)}</div><ol class="cl" style="max-width:640px;width:100%;margin:auto">${o.pl.map(p=>riga({...p,g:0},o.pl.indexOf(p))).join('')}</ol>
-    ${host?`<div class="riga spingi" style="justify-content:center"><button class="btn" data-x="ancora">Un'altra partita con gli stessi</button><button class="btn chiaro" data-x="chiudi">Chiudi</button></div>`:'<p style="text-align:center">Resta qui: l\'host può farne partire un\'altra.</p><button class="link" data-x="esci">Esci</button>'}`;
+    ${host?`<div class="riga spingi" style="justify-content:center"><button class="btn" data-x="ancora">Altra partita, stessi giocatori</button><button class="btn chiaro" data-x="chiudi">Chiudi</button></div>`:'<p style="text-align:center">Resta qui: l\'host può farne partire un\'altra.</p><button class="link" data-x="esci">Esci</button>'}`;
   }
   app.innerHTML=h;anima();
 }
@@ -2741,43 +2741,72 @@ azioni.invita=async(u,b)=>{try{if(navigator.share)return await navigator.share({
 const qr=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:4,scalable:true})};
 
 /* ---- impostazioni dell'host ---- */
-const pref=Object.assign({cat:['Capodanno e feste','Geografia','Storia','Scienza e natura','Cinema e TV','Musica','Sport','Cibo e cucina'],n:10,sec:20,gioca:true,auto:true},mem.get('pref',{}));
-const MIE='Le mie domande';let mie=mem.get('mie',[]);
+const pref=Object.assign({cat:['Capodanno e feste','Geografia','Storia','Scienza e natura','Cinema e TV','Musica','Sport','Cibo e cucina'],n:10,sec:20,gioca:true,auto:true,fonte:'',mescola:true},mem.get('pref',{}));
+// elenchi di domande dell'host: [{id,nome,q:[[domanda,giusta,sbagliate...]]}]
+let elenchi=mem.get('elenchi',null);
+if(!elenchi){const v=mem.get('mie',[]);elenchi=v.length?[{id:rnd(6),nome:'Le mie domande',q:v}]:[];mem.set('elenchi',elenchi)}
+const salva=()=>mem.set('elenchi',elenchi),conta=n=>n===1?'1 domanda':n+' domande';
+const scelto=()=>elenchi.find(l=>l.id===pref.fonte&&l.q.length);
+const fonti=()=>`<div class="chips"><button class="chip" data-x="fonte" data-v="" aria-pressed="${!scelto()}">Argomenti pronti</button>${elenchi.filter(l=>l.q.length).map(l=>`<button class="chip" data-x="fonte" data-v="${E(l.id)}" aria-pressed="${scelto()===l}">${E(l.nome)} (${l.q.length})</button>`).join('')}</div>`;
 function imposta(){
-  azzera();const cat=[...Object.keys(BANCA),...(mie.length?[MIE]:[])];pref.cat=pref.cat.filter(c=>cat.includes(c));
-  const g=(k,vs,f)=>`<div class="chips">${vs.map(v=>`<button class="chip" data-x="scegli" data-v="${k}:${v}" aria-pressed="${pref[k]===v}">${f(v)}</button>`).join('')}</div>`;
+  azzera();const cat=Object.keys(BANCA),L=scelto();pref.cat=pref.cat.filter(c=>cat.includes(c));
+  const g=(k,vs)=>`<div class="chips">${vs.map(v=>`<button class="chip" data-x="scegli" data-v="${k}:${v}" aria-pressed="${pref[k]===v}">${v}</button>`).join('')}</div>`;
   app.innerHTML=`<div class="riga tra"><h1 style="font-size:40px">Nuova partita</h1><button class="link" data-x="casa">Indietro</button></div>
-  <div class="due"><div class="card"><h2>Argomenti</h2><div class="chips">${cat.map(c=>`<button class="chip" data-x="cat" data-v="${E(c)}" aria-pressed="${pref.cat.includes(c)}">${E(c)}${c===MIE?` (${mie.length})`:''}</button>`).join('')}</div>
-  <h2>Quante domande</h2>${g('n',[5,10,15,20,30],v=>v)}<h2>Secondi per rispondere</h2>${g('sec',[10,15,20,30],v=>v)}
+  <div class="due"><div class="card"><h2>Che domande usi?</h2>${fonti()}
+  ${L?`<p>Si gioca solo con le domande di "${E(L.nome)}": ${conta(L.q.length)}.</p><div class="chips"><button class="chip" data-x="sino" data-v="mescola" aria-pressed="${pref.mescola}">Ordine a caso</button></div>`:`<h2>Argomenti</h2><div class="chips">${cat.map(c=>`<button class="chip" data-x="cat" data-v="${E(c)}" aria-pressed="${pref.cat.includes(c)}">${E(c)}</button>`).join('')}</div><h2>Quante domande</h2>${g('n',[5,10,15,20,30])}`}
+  <h2>Secondi per rispondere</h2>${g('sec',[10,15,20,30])}
   <div class="chips"><button class="chip" data-x="sino" data-v="gioca" aria-pressed="${pref.gioca}">Gioco anch'io</button><button class="chip" data-x="sino" data-v="auto" aria-pressed="${pref.auto}">Avanza da solo</button><button class="chip" data-x="suono" aria-pressed="${!muto}">Suoni</button></div>
   ${pref.gioca?`<label for="hn">Il tuo nome<input type="text" id="hn" maxlength="14" value="${E(nome)}"></label>`:'<p class="nota">Questo schermo farà da tabellone, ad esempio su un computer collegato alla TV.</p>'}
   <p class="err" id="err" role="alert"></p><button class="btn" data-x="apri">Apri la partita</button></div>
-  <div class="card"><h2>Le mie domande</h2><form id="nuova" style="display:grid;gap:10px"><label for="d0">Domanda<input type="text" id="d0" maxlength="160"></label><label for="d1">Risposta giusta<input type="text" id="d1" maxlength="60"></label>
-  <label for="d2">Risposte sbagliate<input type="text" id="d2" maxlength="60"></label><input type="text" id="d3" maxlength="60" aria-label="Seconda risposta sbagliata"><input type="text" id="d4" maxlength="60" aria-label="Terza risposta sbagliata"><p class="err" id="e2" role="alert"></p><button class="btn chiaro" style="border:3px solid">Aggiungi</button></form>
-  <details><summary style="min-height:44px;font-weight:800">Incolla un elenco</summary><p class="nota">Una domanda per riga: domanda; giusta; sbagliata; sbagliata; sbagliata</p><textarea id="inc" rows="4" aria-label="Elenco di domande"></textarea><button class="btn chiaro" style="border:3px solid;margin-top:8px" data-x="incolla">Aggiungi l'elenco</button></details>
-  ${mie.length?`<ul class="mie">${mie.map((q,i)=>`<li><span>${E(q[0])}</span><button class="link" data-x="canc" data-v="${i}" aria-label="Elimina: ${E(q[0])}">Elimina</button></li>`).join('')}</ul>`:''}</div></div>`;
-  $('#nuova').onsubmit=e=>{e.preventDefault();const q=[0,1,2,3,4].map(i=>$('#d'+i).value.trim());const er=valida(q);if(er)return $('#e2').textContent=er;agg([q])};
+  <div class="card"><h2>I miei elenchi</h2>${elenchi.length?`<ul class="mie" style="max-height:none">${elenchi.map(l=>`<li><span><b>${E(l.nome)}</b><br>${conta(l.q.length)}</span><button class="link" data-x="elenco" data-v="${E(l.id)}" aria-label="Modifica l'elenco ${E(l.nome)}">Modifica</button></li>`).join('')}</ul>`:'<p>Prepara qui le tue domande, divise in elenchi: uno per partita.</p>'}
+  <form id="nuovo" style="display:grid;gap:10px"><label for="nl">Nome del nuovo elenco<input type="text" id="nl" maxlength="30"></label><button class="btn chiaro" style="border:3px solid">Crea l'elenco</button></form></div></div>`;
+  $('#nuovo').onsubmit=e=>{e.preventDefault();const n=$('#nl').value.trim()||'Elenco '+(elenchi.length+1),l={id:rnd(6),nome:n,q:[]};elenchi.push(l);salva();elenco(l.id);scrollTo(0,0)};
   const hn=$('#hn');if(hn)hn.oninput=()=>{nome=hn.value.trim();mem.set('nome',nome)};
 }
-const valida=q=>q.length!==5||q.some(x=>!x)?'Servono la domanda e quattro risposte.':new Set(q.slice(1).map(x=>x.toLowerCase())).size<4?'Le quattro risposte devono essere diverse.':'';
-function agg(l){mie.push(...l);mem.set('mie',mie);if(!pref.cat.includes(MIE))pref.cat.push(MIE);mem.set('pref',pref);const y=scrollY;imposta();scrollTo(0,y)}
-const ridis=()=>{mem.set('pref',pref);const y=scrollY,k=[0,1,2,3,4].map(i=>$('#d'+i).value),t=$('#inc').value;imposta();k.forEach((v,i)=>$('#d'+i).value=v);$('#inc').value=t;scrollTo(0,y)};
-azioni.canc=i=>{mie.splice(+i,1);mem.set('mie',mie);ridis()};
-azioni.incolla=()=>{const l=$('#inc').value.split('\n').map(r=>r.split(/[;\t]/).map(x=>x.trim().slice(0,160))).filter(r=>r.some(Boolean)),b=l.filter(r=>!valida(r));if(b.length<l.length||!l.length)return $('#e2').textContent=l.length?`${l.length-b.length} righe non vanno bene: servono 5 parti separate da punto e virgola.`:'Incolla prima un elenco.';agg(b)};
+let EL=null,mod=-1;
+function elenco(id){
+  EL=elenchi.find(l=>l.id===id);if(!EL)return imposta();const q=EL.q[mod]||[];
+  app.innerHTML=`<div class="riga tra"><h1 style="font-size:34px">Elenco</h1><button class="link" data-x="fatto">Fatto</button></div>
+  <div class="due"><div class="card"><label for="ln">Nome dell'elenco<input type="text" id="ln" maxlength="30" value="${E(EL.nome)}"></label>
+  <h2 id="tq">${mod<0?'Aggiungi una domanda':'Modifica la domanda '+(mod+1)}</h2><form id="nuova" style="display:grid;gap:10px"><label for="d0">Domanda<input type="text" id="d0" maxlength="160" value="${E(q[0])}"></label><label for="d1">Risposta giusta<input type="text" id="d1" maxlength="60" value="${E(q[1])}"></label>
+  <label for="d2">Risposte sbagliate, da una a tre<input type="text" id="d2" maxlength="60" value="${E(q[2])}"></label><input type="text" id="d3" maxlength="60" aria-label="Seconda risposta sbagliata" value="${E(q[3])}"><input type="text" id="d4" maxlength="60" aria-label="Terza risposta sbagliata" value="${E(q[4])}"><p class="err" id="e2" role="alert"></p><button class="btn">${mod<0?'Aggiungi':'Salva la modifica'}</button>${mod<0?'':'<button type="button" class="link" data-x="annulla">Annulla</button>'}</form>
+  <details><summary style="min-height:44px;font-weight:800">Incolla tante domande insieme</summary><p class="nota">Una per riga: domanda; giusta; sbagliata; sbagliata; sbagliata</p><textarea id="inc" rows="5" aria-label="Domande da incollare"></textarea><p class="err" id="e3" role="alert"></p><button class="btn chiaro" style="border:3px solid;margin-top:8px" data-x="incolla">Aggiungi tutte</button></details></div>
+  <div class="card"><h2>${conta(EL.q.length)}</h2>${EL.q.length?`<ol class="mie" style="max-height:none">${EL.q.map((q,i)=>`<li style="flex-wrap:wrap"><span style="flex:1 1 100%">${i+1}. ${E(q[0])}<br><span style="color:var(--ok)">${E(q[1])}</span></span><span class="riga" style="gap:4px">${i?`<button class="link" data-x="su" data-v="${i}" aria-label="Sposta su la domanda ${i+1}">Su</button>`:''}<button class="link" data-x="mod" data-v="${i}" aria-label="Modifica la domanda ${i+1}">Modifica</button><button class="link" data-x="canc" data-v="${i}" aria-label="Elimina la domanda ${i+1}">Elimina</button></span></li>`).join('')}</ol><button class="btn chiaro" style="border:3px solid" data-x="copia">Copia le domande</button><p class="nota">Per portarle su un altro telefono, incollale lì in un elenco.</p>`:'<p>Ancora nessuna domanda.</p>'}<button class="link err" data-x="butta">Elimina l'elenco</button></div></div>`;
+  $('#ln').oninput=e=>{EL.nome=e.target.value.trim()||'Senza nome';salva()};
+  $('#nuova').onsubmit=e=>{e.preventDefault();const q=[0,1,2,3,4].map(i=>$('#d'+i).value.trim()).filter((x,i)=>x||i<3),er=valida(q);if(er)return $('#e2').textContent=er;
+    const nuova=mod<0;if(nuova)EL.q.push(q);else EL.q[mod]=q;mod=-1;salva();if(EL.q.length===1&&nuova){pref.fonte=EL.id;mem.set('pref',pref)}rifai();if(nuova)$('#d0').focus()};
+}
+const valida=q=>q.length<3||q.length>5||q.some(x=>!x)?'Servono la domanda, la risposta giusta e almeno una sbagliata.':new Set(q.slice(1).map(x=>x.toLowerCase())).size<q.length-1?'Le risposte devono essere diverse tra loro.':'';
+const rifai=()=>{const y=scrollY;elenco(EL.id);scrollTo(0,y)};
+azioni.elenco=id=>{mod=-1;elenco(id);scrollTo(0,0)};azioni.fatto=()=>{mod=-1;imposta();scrollTo(0,0)};azioni.annulla=()=>{mod=-1;rifai()};
+azioni.mod=i=>{mod=+i;elenco(EL.id);$('#tq').scrollIntoView()};
+azioni.canc=i=>{EL.q.splice(+i,1);mod=-1;salva();rifai()};
+azioni.su=i=>{i=+i;[EL.q[i-1],EL.q[i]]=[EL.q[i],EL.q[i-1]];mod=-1;salva();rifai()};
+azioni.butta=(_,b)=>{if(!b.dataset.si){b.dataset.si=1;b.textContent='Tocca ancora per eliminarlo davvero';return}elenchi=elenchi.filter(l=>l!==EL);salva();azioni.fatto()};
+azioni.copia=async(_,b)=>{const t=EL.q.map(q=>q.map(x=>x.replace(/;/g,',')).join('; ')).join('\n');try{await navigator.clipboard.writeText(t);b.textContent='Copiate'}catch{$('details').open=true;$('#inc').value=t;$('#inc').focus();$('#inc').select()}};
+azioni.incolla=()=>{const l=$('#inc').value.split('\n').map(r=>r.split(/[;\t]/).map((x,i)=>x.trim().slice(0,i?60:160))).map(r=>{while(r.length&&!r[r.length-1])r.pop();return r}).filter(r=>r.length),b=l.filter(r=>!valida(r));
+  if(!l.length)return $('#e3').textContent='Incolla prima le domande.';
+  if(b.length<l.length)return $('#e3').textContent=`Controlla la riga che inizia con "${l.find(r=>valida(r))[0].slice(0,40)}": ${valida(l.find(r=>valida(r)))}`;
+  const vuoto=!EL.q.length;EL.q.push(...b);mod=-1;salva();if(vuoto){pref.fonte=EL.id;mem.set('pref',pref)}rifai()};
+const ridis=()=>{mem.set('pref',pref);const y=scrollY,t=$('#nl').value;imposta();$('#nl').value=t;scrollTo(0,y)};
+azioni.fonte=v=>{pref.fonte=v;if(G){mem.set('pref',pref);disegna()}else ridis()};
 azioni.cat=c=>{pref.cat=pref.cat.includes(c)?pref.cat.filter(x=>x!==c):[...pref.cat,c];ridis()};
 azioni.scegli=v=>{const[k,n]=v.split(':');pref[k]=+n;ridis()};azioni.sino=k=>{pref[k]=!pref[k];ridis()};
 azioni.suono=()=>{muto=!muto;mem.set('muto',muto);ridis()};
 function pesca(){
   // prima le domande mai uscite su questo dispositivo, divise in parti uguali tra gli argomenti
-  let usate=mem.get('usate',[]);const u=new Set(usate),mucchi=mesc(pref.cat).map(c=>{const t=mesc(c===MIE?mie:BANCA[c]);return[...t.filter(q=>!u.has(q[0])),...t.filter(q=>u.has(q[0]))].map(q=>({c,q}))});
+  const pronta=(c,q)=>{const o=mesc(q.slice(1));return{c,d:q[0],o,ok:o.indexOf(q[1])}},L=scelto();
+  if(L)return(pref.mescola?mesc(L.q):L.q).map(q=>pronta(L.nome,q));
+  if(!pref.cat.length)pref.cat=Object.keys(BANCA).filter(c=>c!=='Per bambini');
+  let usate=mem.get('usate',[]);const u=new Set(usate),mucchi=mesc(pref.cat).map(c=>{const t=mesc(BANCA[c]);return[...t.filter(q=>!u.has(q[0])),...t.filter(q=>u.has(q[0]))].map(q=>({c,q}))});
   const out=[];while(out.length<pref.n&&mucchi.some(m=>m.length))for(const m of mucchi)if(m.length&&out.length<pref.n)out.push(m.shift());
   usate=[...usate.filter(x=>!out.some(z=>z.q[0]===x)),...out.map(z=>z.q[0])].slice(-110);mem.set('usate',usate);
-  return mesc(out).map(({c,q})=>{const o=mesc(q.slice(1));return{c,d:q[0],o,ok:o.indexOf(q[1])}});
+  return mesc(out).map(({c,q})=>pronta(c,q));
 }
 
 /* ---- host: è lui a tenere tempi e punti ---- */
 azioni.apri=()=>{
-  if(!pref.cat.length)return $('#err').textContent='Scegli almeno un argomento.';
+  if(!scelto()&&!pref.cat.length)return $('#err').textContent='Scegli almeno un argomento.';
   if(pref.gioca&&!nome)return $('#err').textContent='Scrivi il tuo nome.';
   azzera();G={cod:rnd(4),f:'attesa',r:Date.now()%1e6,i:0,qs:[],pl:{},via:[],dur:pref.sec*1000,auto:pref.auto,t:Date.now()};
   if(pref.gioca)G.pl[io]={n:nome,s:0,tt:0,visto:0};ospita();
@@ -2811,7 +2840,7 @@ function stato(){
 }
 const passa=f=>{G.f=f;G.t=Date.now();stato()};
 function risposta(id,k,a,ms){
-  const p=G.pl[id];if(!p||G.f!=='q'||k!==G.r+'-'+G.i||p.a!=null||!Number.isInteger(a)||a<0||a>3)return;
+  const p=G.pl[id];if(!p||G.f!=='q'||k!==G.r+'-'+G.i||p.a!=null||!Number.isInteger(a)||a<0||a>=G.qs[G.i].o.length)return;
   // il tempo lo misura il telefono, così una rete lenta non penalizza; l'host lo limita
   const vero=Date.now()-G.t;ms=Math.round(Math.min(G.dur,vero,Math.max(+ms||0,vero-2500,0)));
   p.a=a;p.ms=ms;stato();
@@ -2820,7 +2849,7 @@ function giro(){
   if(!G)return;const da=Date.now()-G.t,ps=Object.entries(G.pl);
   if(G.f==='via'&&da>PRONTI)passa('q');
   else if(G.f==='q'){
-    for(const[id,p]of ps)if(p.finto&&p.a==null&&da>p.quando)risposta(id,G.r+'-'+G.i,p.sa?G.qs[G.i].ok:Math.random()*4|0,p.quando);
+    for(const[id,p]of ps)if(p.finto&&p.a==null&&da>p.quando)risposta(id,G.r+'-'+G.i,p.sa?G.qs[G.i].ok:Math.random()*G.qs[G.i].o.length|0,p.quando);
     const vivi=ps.filter(([id,p])=>attivo(id,p));
     if(da>G.dur+HEAD||(vivi.length&&vivi.every(([,p])=>p.a!=null)&&da>700)){
       const ok=G.qs[G.i].ok;for(const[,p]of ps){p.g=p.a===ok?500+Math.round(500*(1-p.ms/G.dur)):0;p.s+=p.g;p.tt+=p.a==null?G.dur:p.ms}
